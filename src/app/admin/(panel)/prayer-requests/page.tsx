@@ -24,6 +24,7 @@ interface RequestRow {
   request_type: string | null;
   is_closed: boolean;
   closed_at: string | null;
+  closing_comment?: string | null;
   created_by: string | null;
   created_at: string;
 }
@@ -61,7 +62,8 @@ export default async function PrayerRequestsPage({ searchParams }: PageProps<"/a
       .order("full_name", { ascending: true }),
     supabaseAdmin
       .from("member_prayer_requests")
-      .select("request_uuid, request_date, member_uuid, request_type, prayer_request, is_closed, closed_at, created_by, created_at")
+      // "*" so the page still loads if closing_comment hasn't been added yet.
+      .select("*")
       .order("request_date", { ascending: false })
       .order("created_at", { ascending: false }),
   ]);
@@ -166,6 +168,7 @@ export default async function PrayerRequestsPage({ searchParams }: PageProps<"/a
                 recorded: `${DATE_TIME.format(new Date(r.created_at))}${
                   r.created_by ? ` by ${displayName(memberById.get(r.created_by))}` : ""
                 }`,
+                closingComment: r.closing_comment ?? null,
                 closedLabel: r.closed_at ? DATE_TIME.format(new Date(r.closed_at)) : null,
               };
             })}

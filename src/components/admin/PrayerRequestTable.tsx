@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, Eye, Pencil, RotateCcw, Save, X } from "lucide-react";
 import { setPrayerRequestClosedAction, updatePrayerRequestAction } from "@/app/admin/actions";
-import { PRAYER_REQUEST_TYPES } from "@/lib/prayerRequestTypes";
+import { CLOSING_COMMENT_MAX, PRAYER_REQUEST_TYPES } from "@/lib/prayerRequestTypes";
 
 export interface PrayerRequestView {
   id: string;
@@ -17,35 +17,124 @@ export interface PrayerRequestView {
   isClosed: boolean;
   recorded: string;
   closedLabel: string | null;
+  closingComment: string | null;
 }
 
 const button =
   "inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition disabled:opacity-60";
 
-/** Marks one request closed (or reopens it). A small form so it works without JS too. */
-function CloseToggle({ row, show, className = "" }: { row: PrayerRequestView; show: string; className?: string }) {
-  return (
-    <form action={setPrayerRequestClosedAction} className={className}>
-      <input type="hidden" name="request_uuid" value={row.id} />
-      <input type="hidden" name="close" value={row.isClosed ? "0" : "1"} />
-      <input type="hidden" name="show" value={show} />
+/** Close asks for comments first (see CloseWindow); Reopen happens straight away. */
+function CloseToggle({ row, show, onClose }: { row: PrayerRequestView; show: string; onClose: () => void }) {
+  if (!row.isClosed) {
+    return (
       <button
-        type="submit"
-        className={`${button} w-full ${
-          row.isClosed
-            ? "border border-gray-300 text-gray-700 hover:bg-gray-50"
-            : "border border-green-600 text-green-700 hover:bg-green-50"
-        }`}
+        type="button"
+        onClick={onClose}
+        className={`${button} border border-green-600 text-green-700 hover:bg-green-50`}
       >
-        {row.isClosed ? <RotateCcw size={14} /> : <CheckCircle2 size={14} />}
-        {row.isClosed ? "Reopen" : "Close"}
+        <CheckCircle2 size={14} />
+        Close
+      </button>
+    );
+  }
+  return (
+    <form action={setPrayerRequestClosedAction}>
+      <input type="hidden" name="request_uuid" value={row.id} />
+      <input type="hidden" name="close" value="0" />
+      <input type="hidden" name="show" value={show} />
+      <button type="submit" className={`${button} w-full border border-gray-300 text-gray-700 hover:bg-gray-50`}>
+        <RotateCcw size={14} />
+        Reopen
       </button>
     </form>
   );
 }
 
+/** Small window shown by Close: optional comments, then Close Request. */
+function CloseWindow({ row, show, onDismiss }: { row: PrayerRequestView; show: string; onDismiss: () => void }) {
+  const [saving, setSaving] = useState(false);
+  const commentRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    commentRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onDismiss();
+    window.addEventListener("keydown", onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previous;
+    };
+  }, [onDismiss]);
+
+  // Unlike the View window, tapping outside doesn't dismiss this one, so a
+  // stray tap can't lose a half-typed comment.
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-3 sm:p-6">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Close prayer request for ${row.name}`}
+        className="w-full max-w-md max-h-full overflow-y-auto bg-white rounded-2xl shadow-2xl animate-pop-in"
+      >
+        <h3 className="px-5 py-3 border-b border-gray-100 font-bold text-blue-900">Close Prayer Request</h3>
+        <form action={setPrayerRequestClosedAction} onSubmit={() => setSaving(true)} className="p-5 space-y-4">
+          <input type="hidden" name="request_uuid" value={row.id} />
+          <input type="hidden" name="close" value="1" />
+          <input type="hidden" name="show" value={show} />
+          <div className="text-sm">
+            <p className="font-semibold text-gray-900">
+              {row.name} <span className="font-normal text-gray-500">· {row.dateLabel}</span>
+            </p>
+            <p className="mt-0.5 text-gray-600 line-clamp-2">{row.request}</p>
+          </div>
+          <div>
+            <label htmlFor="closing_comment" className="block text-sm font-medium text-gray-700 mb-1">
+              Comments <span className="font-normal text-gray-500">(optional)</span>
+            </label>
+            <textarea
+              ref={commentRef}
+              id="closing_comment"
+              name="closing_comment"
+              rows={3}
+              maxLength={CLOSING_COMMENT_MAX}
+              defaultValue={row.closingComment ?? ""}
+              placeholder="e.g. Prayer answered – got the job"
+              className="w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-900"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={onDismiss}
+              disabled={saving}
+              className={`${button} py-2.5 border border-gray-300 text-gray-700 hover:bg-gray-50`}
+            >
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className={`${button} py-2.5 bg-green-700 text-white hover:bg-green-800`}>
+              <CheckCircle2 size={16} />
+              {saving ? "Closing..." : "Close Request"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 /** The "View" window: full details, with Edit, Close (the request) and Close Window. */
-function ViewWindow({ row, show, onDismiss }: { row: PrayerRequestView; show: string; onDismiss: () => void }) {
+function ViewWindow({
+  row,
+  show,
+  onDismiss,
+  onClose,
+}: {
+  row: PrayerRequestView;
+  show: string;
+  onDismiss: () => void;
+  onClose: () => void;
+}) {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const dismissRef = useRef<HTMLButtonElement>(null);
@@ -144,6 +233,7 @@ function ViewWindow({ row, show, onDismiss }: { row: PrayerRequestView; show: st
               {detail("Type of Request", row.type ?? "—")}
               {detail("Prayer Request", row.request)}
               {detail("Status", row.isClosed ? `Closed${row.closedLabel ? ` · ${row.closedLabel}` : ""}` : "Open")}
+              {row.closingComment && detail("Comments", row.closingComment)}
               {detail("Recorded", row.recorded)}
             </dl>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -155,7 +245,7 @@ function ViewWindow({ row, show, onDismiss }: { row: PrayerRequestView; show: st
                 <Pencil size={15} />
                 Edit
               </button>
-              <CloseToggle row={row} show={show} />
+              <CloseToggle row={row} show={show} onClose={onClose} />
               <button
                 type="button"
                 onClick={onDismiss}
@@ -228,7 +318,16 @@ const PHONE_SORTS: { value: string; label: string; sort: Sort }[] = [
  * than Family Head lists one row per request instead.
  */
 export default function PrayerRequestTable({ rows, show }: { rows: PrayerRequestView[]; show: string }) {
+  // Saving reloads `rows` with new objects, so a window whose row is no
+  // longer in the list is out of date and stops being shown.
   const [viewing, setViewing] = useState<PrayerRequestView | null>(null);
+  const [closing, setClosing] = useState<PrayerRequestView | null>(null);
+  const dismissView = useCallback(() => setViewing(null), []);
+  const dismissClose = useCallback(() => setClosing(null), []);
+  const startClosing = (row: PrayerRequestView) => {
+    setViewing(null);
+    setClosing(row);
+  };
   const [sort, setSort] = useState<Sort>(null);
 
   const grouped = !sort || sort.key === "family";
@@ -281,11 +380,14 @@ export default function PrayerRequestTable({ rows, show }: { rows: PrayerRequest
     <>
       {r.type && <span className="block text-xs font-semibold text-blue-900 mb-0.5">{r.type}</span>}
       <span className="line-clamp-2 text-gray-700">{r.request}</span>
+      {r.isClosed && r.closingComment && (
+        <span className="mt-1 line-clamp-2 text-xs text-green-800">Comments: {r.closingComment}</span>
+      )}
     </>
   );
   const actions = (r: PrayerRequestView, layout: "row" | "grid") => (
     <div className={layout === "row" ? "flex justify-end gap-2" : "grid grid-cols-2 gap-2 pt-1"}>
-      <CloseToggle row={r} show={show} />
+      <CloseToggle row={r} show={show} onClose={() => startClosing(r)} />
       <button
         type="button"
         onClick={() => setViewing(r)}
@@ -405,7 +507,10 @@ export default function PrayerRequestTable({ rows, show }: { rows: PrayerRequest
         </table>
       </div>
 
-      {viewing && <ViewWindow row={viewing} show={show} onDismiss={() => setViewing(null)} />}
+      {viewing && rows.includes(viewing) && (
+        <ViewWindow row={viewing} show={show} onDismiss={dismissView} onClose={() => startClosing(viewing)} />
+      )}
+      {closing && rows.includes(closing) && <CloseWindow row={closing} show={show} onDismiss={dismissClose} />}
     </>
   );
 }

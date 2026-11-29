@@ -17,3 +17,6 @@ export const PRAYER_REQUEST_TYPES = [
 ] as const;
 
 export type PrayerRequestType = (typeof PRAYER_REQUEST_TYPES)[number];
+
+/** Longest comment that can be saved when closing a request. */
+export const CLOSING_COMMENT_MAX = 1000;

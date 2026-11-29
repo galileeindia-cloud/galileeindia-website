@@ -17,7 +17,7 @@ import {
   requireAdmin,
 } from "@/lib/adminAuth";
 import { sendEmail, siteUrl } from "@/lib/mailer";
-import { PRAYER_REQUEST_TYPES } from "@/lib/prayerRequestTypes";
+import { CLOSING_COMMENT_MAX, PRAYER_REQUEST_TYPES } from "@/lib/prayerRequestTypes";
 import { daysBetween, parseIsoDay } from "@/lib/occasions";
 import { sendOccasionsReport } from "@/lib/sendOccasionsReport";
 import { SALUTATIONS } from "@/types/familyRegistrationSchema";
@@ -357,12 +357,22 @@ export async function setPrayerRequestClosedAction(formData: FormData) {
   const requestUuid = String(formData.get("request_uuid"));
   const close = formData.get("close") === "1";
   const show = String(formData.get("show") ?? "");
+  const comment = String(formData.get("closing_comment") ?? "").trim().slice(0, CLOSING_COMMENT_MAX);
 
+  // Reopening leaves the comment alone, so it's there to edit on the next close.
   const { error } = await supabaseAdmin
     .from("member_prayer_requests")
-    .update({ is_closed: close, closed_at: close ? new Date().toISOString() : null })
+    .update(
+      close
+        ? { is_closed: true, closed_at: new Date().toISOString(), closing_comment: comment || null }
+        : { is_closed: false, closed_at: null }
+    )
     .eq("request_uuid", requestUuid);
-  if (error) console.error("Update prayer request failed:", error);
+  if (error) {
+    console.error("Update prayer request failed:", error);
+    const back = `/admin/prayer-requests${show ? `?show=${encodeURIComponent(show)}&` : "?"}`;
+    redirect(`${back}${errorParam(`Couldn't ${close ? "close" : "reopen"} the prayer request. Please try again.`)}`);
+  }
 
   revalidatePath("/admin/prayer-requests");
   redirect(`/admin/prayer-requests${show ? `?show=${encodeURIComponent(show)}` : ""}`);
