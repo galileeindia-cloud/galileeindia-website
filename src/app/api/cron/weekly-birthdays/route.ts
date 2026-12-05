@@ -15,7 +15,8 @@ import { sendOccasionsReport } from "@/lib/sendOccasionsReport";
 //
 // For testing with the same header: `?dryRun=1` returns the email as HTML
 // instead of sending it, `?slide=1` returns just the slide PNG, and
-// `?weekOffset=1` uses next week instead of this one.
+// `?weekOffset=1` uses next week instead of this one. Add `&kind=anniversary`
+// to `?slide=1` for the anniversary slide.
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
@@ -33,18 +34,21 @@ export async function GET(request: NextRequest) {
 
   if (params.get("slide") === "1" || params.get("dryRun") === "1") {
     const { birthdays, anniversaries } = await getWeeklyOccasions(days);
-    const slide = await renderBirthdaySlide(
-      birthdays,
-      days
-    );
+    const slide = await renderBirthdaySlide(birthdays, days);
+    const anniversarySlide =
+      anniversaries.length || params.get("kind") === "anniversary"
+        ? await renderBirthdaySlide(anniversaries.map((a) => ({ name: a.couple, on: a.on })), days, "anniversary")
+        : null;
     if (params.get("slide") === "1") {
-      return new Response(new Uint8Array(slide), { headers: { "Content-Type": "image/png" } });
+      const png = params.get("kind") === "anniversary" ? anniversarySlide! : slide;
+      return new Response(new Uint8Array(png), { headers: { "Content-Type": "image/png" } });
     }
     const preview = buildWeeklyReportEmail(
       days,
       birthdays,
       anniversaries,
-      `data:image/png;base64,${slide.toString("base64")}`
+      `data:image/png;base64,${slide.toString("base64")}`,
+      anniversarySlide ? `data:image/png;base64,${anniversarySlide.toString("base64")}` : undefined
     );
     return new Response(preview.html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
   }

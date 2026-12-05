@@ -5,7 +5,8 @@ import { getWeeklyOccasions } from "@/lib/weeklyOccasions";
 import { renderBirthdaySlide } from "@/lib/birthdaySlide";
 
 // Downloads the LED "Happy Birthday" slide for ?from=YYYY-MM-DD&to=YYYY-MM-DD
-// (both included). Logged-in admins only, since it lists members' names.
+// (both included), or the "Happy Anniversary" one with &kind=anniversary.
+// Logged-in admins only, since it lists members' names.
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
@@ -21,16 +22,17 @@ export async function GET(request: NextRequest) {
     return new Response("Choose a valid date range.", { status: 400 });
   }
 
-  const { birthdays } = await getWeeklyOccasions(days);
-  const slide = await renderBirthdaySlide(
-    birthdays,
-    days
-  );
+  const anniversary = params.get("kind") === "anniversary";
+  const { birthdays, anniversaries } = await getWeeklyOccasions(days);
+  const slide = anniversary
+    ? await renderBirthdaySlide(anniversaries.map((a) => ({ name: a.couple, on: a.on })), days, "anniversary")
+    : await renderBirthdaySlide(birthdays, days);
+  const prefix = anniversary ? "happy-anniversary" : "happy-birthday";
 
   return new Response(new Uint8Array(slide), {
     headers: {
       "Content-Type": "image/png",
-      "Content-Disposition": `attachment; filename="happy-birthday-${params.get("from")}-to-${params.get("to")}.png"`,
+      "Content-Disposition": `attachment; filename="${prefix}-${params.get("from")}-to-${params.get("to")}.png"`,
       "Cache-Control": "private, no-store",
     },
   });

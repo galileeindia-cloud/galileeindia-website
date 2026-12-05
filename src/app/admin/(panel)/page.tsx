@@ -115,6 +115,15 @@ export default async function AdminReportsPage({ searchParams }: PageProps<"/adm
               <Download size={16} />
               Download LED Slide
             </a>
+            {anniversaries.length > 0 && (
+              <a
+                href={`/admin/slide?from=${fromIso}&to=${toIso}&kind=anniversary`}
+                className="inline-flex items-center gap-2 border border-blue-900 text-blue-900 hover:bg-blue-50 font-semibold px-4 py-2 rounded-lg"
+              >
+                <Download size={16} />
+                Download Anniversary Slide
+              </a>
+            )}
             <form action={emailReportAction}>
               <input type="hidden" name="from" value={fromIso} />
               <input type="hidden" name="to" value={toIso} />

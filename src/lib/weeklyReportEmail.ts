@@ -36,7 +36,8 @@ export function buildWeeklyReportEmail(
   days: CalendarDay[],
   birthdays: BirthdayEntry[],
   anniversaries: AnniversaryEntry[],
-  slideSrc?: string
+  slideSrc?: string,
+  anniversarySlideSrc?: string
 ) {
   const week = formatWeek(days);
   const subject = `Birthdays & Anniversaries: ${week}`;
@@ -100,6 +101,14 @@ export function buildWeeklyReportEmail(
         slideSrc
           ? `<h2 style="margin:0 0 8px;font-size:16px;color:#1e3a8a">Slide for the LED screens</h2>
              <img src="${slideSrc}" alt="Happy Birthday slide for ${week}" width="632" style="width:100%;max-width:632px;height:auto;border-radius:8px;display:block;margin-bottom:6px">
+             <p style="margin:0 0 20px;color:#6b7280;font-size:12px">The full-size image (1920×1080) is attached to this email.</p>`
+          : ""
+      }
+
+      ${
+        anniversarySlideSrc
+          ? `<h2 style="margin:0 0 8px;font-size:16px;color:#1e3a8a">Anniversary slide for the LED screens</h2>
+             <img src="${anniversarySlideSrc}" alt="Happy Anniversary slide for ${week}" width="632" style="width:100%;max-width:632px;height:auto;border-radius:8px;display:block;margin-bottom:6px">
              <p style="margin:0 0 20px;color:#6b7280;font-size:12px">The full-size image (1920×1080) is attached to this email.</p>`
           : ""
       }
