@@ -1,6 +1,7 @@
 import { Cake, Download, Heart, Mail, Search } from "lucide-react";
 import { requireAdmin } from "@/lib/adminAuth";
 import {
+  addDays,
   daysBetween,
   formatDay,
   formatWeek,
@@ -40,10 +41,11 @@ export default async function AdminReportsPage({ searchParams }: PageProps<"/adm
   await requireAdmin();
   const params = await searchParams;
 
-  // Default: this week, Sunday to Saturday (Indian time).
-  const thisWeek = weekOf(todayIn());
-  const from = parseIsoDay(String(params.from ?? "")) ?? thisWeek[0];
-  const to = parseIsoDay(String(params.to ?? "")) ?? thisWeek[6];
+  // Default: the coming Sunday (the next one after today, Indian time) to
+  // 7 days later.
+  const nextSunday = weekOf(todayIn(), 1)[0];
+  const from = parseIsoDay(String(params.from ?? "")) ?? nextSunday;
+  const to = parseIsoDay(String(params.to ?? "")) ?? addDays(nextSunday, 7);
   const days = daysBetween(from, to);
   const validRange = days.length > 0 && days.length <= MAX_REPORT_DAYS;
 
@@ -66,7 +68,7 @@ export default async function AdminReportsPage({ searchParams }: PageProps<"/adm
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold text-blue-900">Birthday &amp; Anniversary Report</h1>
         <p className="text-gray-600 mt-1">
-          Pick a date range (both dates included). It opens on this week, Sunday to Saturday.
+          Pick a date range (both dates included). It opens on the coming Sunday to the Sunday after.
         </p>
       </div>
 

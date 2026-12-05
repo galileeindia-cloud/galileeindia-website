@@ -19,7 +19,8 @@ const SLIDE_TEXT: Record<SlideKind, { title: string; empty: string; verse: strin
   anniversary: {
     title: "Happy Anniversary",
     empty: "God bless every family this week!",
-    verse: "“A cord of three strands is not quickly broken.” — Ecclesiastes 4:12",
+    verse:
+      "“Owe no one anything, except to love each other,\nfor the one who loves another has fulfilled the law.” — Romans\u00a013:8",
   },
 };
 
@@ -261,7 +262,13 @@ export async function renderBirthdaySlide(
         </div>
       </div>
 
-      <div style={{ fontSize: 30, fontWeight: 500, color: SOFT }}>{text.verse}</div>
+      {/* One centred line per line break in the verse, each a direct child
+          of the slide's column so the lines stack. */}
+      {text.verse.split("\n").map((line, i) => (
+        <div key={i} style={{ display: "flex", fontSize: 30, fontWeight: 500, color: SOFT }}>
+          {line}
+        </div>
+      ))}
     </div>,
     {
       width: 1920,
