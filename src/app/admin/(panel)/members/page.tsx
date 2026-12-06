@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Pencil, Search, UserPlus } from "lucide-react";
 import { ACCESS_LABELS, requireAdmin } from "@/lib/adminAuth";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { MONTHS } from "@/types/familyRegistrationSchema";
+import { MONTHS, SALUTATIONS } from "@/types/familyRegistrationSchema";
+import MembersReportButton from "@/components/admin/MembersReportButton";
 
 const RELATIONSHIP: Record<string, string> = {
   head: "Head",
@@ -73,6 +74,12 @@ export default async function AdminMembersPage({ searchParams }: PageProps<"/adm
             {all.length} members in {cityOf.size} families. Open a family to add a member.
           </p>
         </div>
+        <MembersReportButton
+          counts={[
+            ...SALUTATIONS.map((s) => ({ label: s, value: s, count: all.filter((m) => m.salutation === s).length })),
+            { label: "Everyone", value: "all", count: all.length },
+          ]}
+        />
         <Link
           href="/member-registration"
           target="_blank"
