@@ -8,13 +8,17 @@ import PrintReportButton from "@/components/admin/PrintReportButton";
 
 export const dynamic = "force-dynamic";
 
-/** ?title=Mr. / Mrs. / Miss, or anything else for everyone. */
-const pickTitle = (value: unknown) => (SALUTATIONS as readonly string[]).find((s) => s === value) ?? null;
+/** The titles ticked (?title=Mr.&title=Mrs. ...), in the usual order; none means everyone. */
+const pickTitles = (value: unknown) => {
+  const asked = ([] as unknown[]).concat(value ?? []);
+  const titles = SALUTATIONS.filter((s) => asked.includes(s));
+  return titles.length === 0 || titles.length === SALUTATIONS.length ? null : titles;
+};
 
 // The page title becomes the PDF's default file name.
 export async function generateMetadata({ searchParams }: PageProps<"/admin/members-report">) {
-  const title = pickTitle((await searchParams).title);
-  const who = title ? title.replace(".", "") : "All";
+  const titles = pickTitles((await searchParams).title);
+  const who = titles ? titles.map((t) => t.replace(".", "")).join("-") : "All";
   return { title: { absolute: `Members-${who}-${toIsoDay(todayIn())}` } };
 }
 
@@ -43,7 +47,7 @@ const withTitle = (m: Member) => tidy(m.salutation ? `${m.salutation} ${m.full_n
 /** Printable list of members with one title (or all), each with their family head. */
 export default async function MembersReportPage({ searchParams }: PageProps<"/admin/members-report">) {
   await requireAdmin();
-  const title = pickTitle((await searchParams).title);
+  const titles = pickTitles((await searchParams).title);
 
   const res = await supabaseAdmin
     .from("members")
@@ -54,9 +58,9 @@ export default async function MembersReportPage({ searchParams }: PageProps<"/ad
 
   const members = (res.data ?? []) as Member[];
   const headOf = new Map(members.filter((m) => m.relationship === "head").map((m) => [m.family_uuid, m]));
-  const rows = members.filter((m) => !title || m.salutation === title);
+  const rows = members.filter((m) => !titles || titles.includes(m.salutation as (typeof titles)[number]));
   const pulledAt = `${PULLED_AT.format(new Date()).replace(/\b(am|pm)\b/, (s) => s.toUpperCase())} IST`;
-  const heading = title ? `Members: ${title}` : "Members: Everyone";
+  const heading = titles ? `Members: ${titles.join(", ")}` : "Members: Everyone";
 
   return (
     <div className="bg-white min-h-screen print:min-h-0">

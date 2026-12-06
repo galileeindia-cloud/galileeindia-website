@@ -75,10 +75,7 @@ export default async function AdminMembersPage({ searchParams }: PageProps<"/adm
           </p>
         </div>
         <MembersReportButton
-          counts={[
-            ...SALUTATIONS.map((s) => ({ label: s, value: s, count: all.filter((m) => m.salutation === s).length })),
-            { label: "Everyone", value: "all", count: all.length },
-          ]}
+          counts={SALUTATIONS.map((s) => ({ label: s, value: s, count: all.filter((m) => m.salutation === s).length }))}
         />
         <Link
           href="/member-registration"
