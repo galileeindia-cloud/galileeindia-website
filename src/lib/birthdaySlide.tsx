@@ -33,8 +33,8 @@ const [greatVibes, notoBold, notoMedium, logo] = await Promise.all([
 const logoSrc = `data:image/png;base64,${logo.toString("base64")}`;
 
 const NBSP = String.fromCharCode(160);
-const GOLD = "#f5d27a";
-const SOFT = "#c9d4f5";
+const GOLD = "#ffd35c";
+const SOFT = "#e8eeff";
 
 /** "25 – 31 October 2026", or "29 November – 5 December 2026" across months. */
 function weekLabel(days: CalendarDay[]) {
@@ -53,17 +53,17 @@ function weekLabel(days: CalendarDay[]) {
 /**
  * Picks the largest text size (and fewest columns) at which every
  * "name  DD/MM" line fits its column and all rows fit the names area.
- * Widths are estimated generously (0.62 em per character) since the
+ * Widths are estimated generously (0.52 em per character; Noto Sans Bold averages about 0.46) since the
  * renderer can't measure text in advance.
  */
 function layoutFor(labels: string[], entryCount = labels.length, linesPerEntry = 1) {
   const AREA_WIDTH = 1640;
   const AREA_HEIGHT = 450;
   const longest = Math.max(0, ...labels.map((l) => l.length));
-  for (let fontSize = 68; fontSize >= 20; fontSize -= 2) {
+  for (let fontSize = 110; fontSize >= 20; fontSize -= 2) {
     for (let columns = 1; columns <= 3; columns++) {
       const rows = Math.ceil(entryCount / columns) * linesPerEntry;
-      const fitsWide = longest * 0.62 * fontSize <= AREA_WIDTH / columns - 30;
+      const fitsWide = longest * 0.52 * fontSize <= AREA_WIDTH / columns - 30;
       const fitsTall = rows * (fontSize * 1.36 + 18) <= AREA_HEIGHT;
       if (fitsWide && fitsTall) return { columns, fontSize };
     }
@@ -118,7 +118,7 @@ export async function renderBirthdaySlide(
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        background: "radial-gradient(ellipse at 50% 0%, #24408f 0%, #0f1f4d 55%, #0a1433 100%)",
+        background: "radial-gradient(ellipse at 50% 0%, #16295e 0%, #08122e 55%, #030816 100%)",
         fontFamily: "Noto Sans",
         color: "#ffffff",
         padding: "70px 120px 70px",
@@ -132,7 +132,7 @@ export async function renderBirthdaySlide(
           left: 36,
           right: 36,
           bottom: 36,
-          border: "3px solid rgba(232,184,74,0.55)",
+          border: "3px solid rgba(255,211,92,0.8)",
           borderRadius: 28,
         }}
       />
@@ -223,6 +223,8 @@ export async function renderBirthdaySlide(
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
+                  color: "#ffffff",
+                  textShadow: "0 4px 14px rgba(0,0,0,0.75)",
                 }}
               >
                 {lines.slice(0, -1).map((line, j) => (
@@ -249,7 +251,7 @@ export async function renderBirthdaySlide(
                     style={{
                       marginLeft: fontSize * 0.25,
                       fontSize: fontSize * 0.8,
-                      fontWeight: 500,
+                      fontWeight: 700,
                       color: GOLD,
                     }}
                   >
