@@ -1633,9 +1633,8 @@ export const BIBLE_PUZZLES: BiblePuzzle[] = [
     sentences: [
       { text: "You will tread upon the ___ and the ___; you will ___ the great lion and the serpent.", answers: ["lion", "cobra", "trample"] },
       { text: "'Because he ___ me,' says the LORD, 'I will rescue him; I will protect him, for he ___ my name.", answers: ["loves", "acknowledges"] },
-      { text: "He will call upon me, and I will ___ him; I will be with him in trouble, I will deliver him and honor him.", answers: ["answer"] },
-      // No blank here: the verse is shown so the passage reads to the end.
-      { text: "With long life will I satisfy him and show him my salvation.'", answers: [] },
+      { text: "He will call upon me, and I will ___ him; I will be with him in ___, I will ___ him and honor him.", answers: ["answer", "trouble", "deliver"] },
+      { text: "With long life will I satisfy him and show him my ___.'", answers: ["salvation"] },
     ],
   },
 ];
