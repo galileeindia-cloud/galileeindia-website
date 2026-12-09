@@ -1609,6 +1609,35 @@ export const BIBLE_PUZZLES: BiblePuzzle[] = [
       { text: "నీ పాదములకు రాయి ___ వారు నిన్ను తమ చేతులమీద ఎత్తి పట్టుకొందురు.", answers: ["తగులకుండ"] },
     ],
   },
+  {
+    id: "43",
+    number: "N43",
+    title: "కీర్తనలు 91:13–16: ఖాళీలను పూరించండి",
+    description:
+      "కీర్తనలు 91వ అధ్యాయము 13–16 వచనములలోని ఖాళీలలో సరైన పదాన్ని ఉంచండి. క్రింద ఉన్న పదాన్ని లాగండి, లేదా పదాన్ని తాకి తర్వాత ఖాళీని తాకండి.",
+    type: "fill",
+    sentences: [
+      { text: "నీవు ___ ___ త్రొక్కెదవు కొదమ సింహములను భుజంగములను ___.", answers: ["సింహములను", "నాగుపాములను", "అణగ ద్రొక్కెదవు"] },
+      { text: "అతడు నన్ను ___ గనుక నేనతని తప్పించెదను అతడు నా నామము ___ గనుక నేనతని ఘనపరచెదను", answers: ["ప్రేమించుచున్నాడు", "నెరిగినవాడు"] },
+      { text: "అతడు నాకు మొఱ్ఱపెట్టగా నేనతనికి ___ ___ నేనతనికి తోడై యుండెదను అతని ___ అతని గొప్ప చేసెదను", answers: ["ఉత్తరమిచ్చె దను", "శ్రమలో", "విడిపించి"] },
+      { text: "దీర్ఘాయువు చేత అతనిని తృప్తిపరచెదను నా ___ అతనికి చూపించెదను.", answers: ["రక్షణ"] },
+    ],
+  },
+  {
+    id: "44",
+    number: "N44",
+    title: "Psalm 91:13–16: Fill in the Blanks",
+    description:
+      "Fill each blank in Psalm 91, verses 13–16, with the right word. Drag a word from below, or tap a word and then tap its blank.",
+    type: "fill",
+    sentences: [
+      { text: "You will tread upon the ___ and the ___; you will ___ the great lion and the serpent.", answers: ["lion", "cobra", "trample"] },
+      { text: "'Because he ___ me,' says the LORD, 'I will rescue him; I will protect him, for he ___ my name.", answers: ["loves", "acknowledges"] },
+      { text: "He will call upon me, and I will ___ him; I will be with him in trouble, I will deliver him and honor him.", answers: ["answer"] },
+      // No blank here: the verse is shown so the passage reads to the end.
+      { text: "With long life will I satisfy him and show him my salvation.'", answers: [] },
+    ],
+  },
 ];
 
 export function getPuzzleById(id: string | undefined) {
