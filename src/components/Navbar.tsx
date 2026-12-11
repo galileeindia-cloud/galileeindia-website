@@ -1,11 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 
-const NAV_LINKS = [
+// "Games" appears from 23 Dec 2026, 00:00 IST. Checked in the browser so a
+// statically built page still picks it up; the server render always hides it.
+const GAMES_LAUNCH = Date.parse("2026-12-23T00:00:00+05:30");
+const GAMES_LINK = { href: "https://games.galileeindia.com", label: "Games" };
+const noSubscribe = () => () => {};
+
+const BASE_LINKS = [
   { href: "/#home", label: "Home" },
   { href: "/#about", label: "About" },
   { href: "/#services", label: "Ministries" },
@@ -19,6 +25,14 @@ const NAV_LINKS = [
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const showGames = useSyncExternalStore(
+    noSubscribe,
+    () => Date.now() >= GAMES_LAUNCH,
+    () => false,
+  );
+  const NAV_LINKS = showGames
+    ? [...BASE_LINKS.slice(0, -2), GAMES_LINK, ...BASE_LINKS.slice(-2)]
+    : BASE_LINKS;
 
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-gray-200 shadow-sm">
