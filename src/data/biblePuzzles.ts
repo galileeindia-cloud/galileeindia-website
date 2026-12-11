@@ -1637,6 +1637,36 @@ export const BIBLE_PUZZLES: BiblePuzzle[] = [
       { text: "With long life will I satisfy him and show him my ___.'", answers: ["salvation"] },
     ],
   },
+  {
+    id: "45",
+    number: "N45",
+    title: "కీర్తనలు 103:1–5: ఖాళీలను పూరించండి",
+    description:
+      "కీర్తనలు 103వ అధ్యాయము 1–5 వచనములలోని ఖాళీలలో సరైన పదాన్ని ఉంచండి. క్రింద ఉన్న పదాన్ని లాగండి, లేదా పదాన్ని తాకి తర్వాత ఖాళీని తాకండి.",
+    type: "fill",
+    sentences: [
+      { text: "నా ప్రాణమా, యెహోవాను ___. నా అంతరంగముననున్న ___, ఆయన పరిశుద్ధ నామమును సన్నుతించుము.", answers: ["సన్నుతించుము", "సమస్తమా"] },
+      { text: "నా ప్రాణమా, యెహోవాను సన్నుతించుము ఆయన చేసిన ___ దేనిని మరువకుము", answers: ["ఉపకారములలో"] },
+      { text: "ఆయన నీ దోషములన్నిటిని ___ నీ ___ కుదుర్చువాడు.", answers: ["క్షమించువాడు", "సంకటములన్నిటిని"] },
+      { text: "సమాధిలోనుండి నీ ప్రాణమును ___ కరుణాకటాక్షములను నీకు ___ ఉంచుచున్నాడు", answers: ["విమోచించు చున్నాడు", "కిరీటముగా"] },
+      { text: "పక్షిరాజు యౌవనమువలె నీ యౌవనము క్రొత్తదగు చుండునట్లు ___ నీ హృదయమును తృప్తిపరచుచున్నాడు", answers: ["మేలుతో"] },
+    ],
+  },
+  {
+    id: "46",
+    number: "N46",
+    title: "Psalm 103:1–5: Fill in the Blanks",
+    description:
+      "Fill each blank in Psalm 103, verses 1–5, with the right word. Drag a word from below, or tap a word and then tap its blank.",
+    type: "fill",
+    sentences: [
+      { text: "Of David. ___ the LORD, O my soul; all my ___, praise his holy name.", answers: ["Praise", "inmost being"] },
+      { text: "Praise the LORD, O my soul, and forget not all his ___ —", answers: ["benefits"] },
+      { text: "who ___ all your sins and heals all your diseases,", answers: ["forgives"] },
+      { text: "who ___ your life from the pit and ___ you with love and compassion,", answers: ["redeems", "crowns"] },
+      { text: "who satisfies your desires with ___ so that your youth is ___ like the eagle's.", answers: ["good things", "renewed"] },
+    ],
+  },
 ];
 
 export function getPuzzleById(id: string | undefined) {
