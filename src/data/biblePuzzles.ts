@@ -1660,7 +1660,7 @@ export const BIBLE_PUZZLES: BiblePuzzle[] = [
       "Fill each blank in Psalm 103, verses 1–5, with the right word. Drag a word from below, or tap a word and then tap its blank.",
     type: "fill",
     sentences: [
-      { text: "Of David. ___ the LORD, O my soul; all my ___, praise his holy name.", answers: ["Praise", "inmost being"] },
+      { text: "___ the LORD, O my soul; all my ___, praise his holy name.", answers: ["Praise", "inmost being"] },
       { text: "Praise the LORD, O my soul, and forget not all his ___ —", answers: ["benefits"] },
       { text: "who ___ all your sins and heals all your diseases,", answers: ["forgives"] },
       { text: "who ___ your life from the pit and ___ you with love and compassion,", answers: ["redeems", "crowns"] },
