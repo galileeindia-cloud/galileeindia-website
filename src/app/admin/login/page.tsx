@@ -2,15 +2,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LogIn } from "lucide-react";
-import { getAdmin } from "@/lib/adminAuth";
+import { getAdmin, safeAdminPath } from "@/lib/adminAuth";
 import PasswordInput from "@/components/admin/PasswordInput";
 import { loginAction } from "../actions";
 
 export const metadata = { title: "Admin Login" };
 
 export default async function AdminLoginPage({ searchParams }: PageProps<"/admin/login">) {
-  if (await getAdmin()) redirect("/admin");
-  const { error } = await searchParams;
+  const { error, next: nextParam } = await searchParams;
+  // Where to go after logging in, e.g. the games-hosting handoff.
+  const next = safeAdminPath(nextParam);
+  if (await getAdmin()) redirect(next ?? "/admin");
 
   return (
     <main className="min-h-screen flex items-center justify-center px-4 py-10">
@@ -23,6 +25,8 @@ export default async function AdminLoginPage({ searchParams }: PageProps<"/admin
           <h1 className="text-2xl font-bold text-blue-900">Admin Login</h1>
           <p className="text-sm text-gray-500">Galilee Prayer Fellowship</p>
         </div>
+
+        {next && <input type="hidden" name="next" value={next} />}
 
         {error && (
           <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">

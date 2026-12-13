@@ -11,6 +11,7 @@ import {
   adminsForReset,
   hashPassword,
   logIn,
+  safeAdminPath,
   logOut,
   passwordProblem,
   renewOwnSession,
@@ -30,12 +31,14 @@ export async function loginAction(formData: FormData) {
   const phone = String(formData.get("phone") ?? "");
   const password = String(formData.get("password") ?? "");
 
+  const next = safeAdminPath(formData.get("next"));
+
   if (!(await logIn(phone, password))) {
     // A short pause slows down password guessing.
     await new Promise((resolve) => setTimeout(resolve, 800));
-    redirect("/admin/login?error=1");
+    redirect(`/admin/login?error=1${next ? `&next=${encodeURIComponent(next)}` : ""}`);
   }
-  redirect("/admin");
+  redirect(next ?? "/admin");
 }
 
 // ---------- forgot / reset password ----------
@@ -197,7 +200,20 @@ export async function updateMemberAction(formData: FormData) {
   if (!parsed.success) redirect(`${back}?${errorParam(parsed.error.issues[0].message)}`);
 
   const accessLevel = Number(formData.get("access_level"));
-  if (![0, 1, 2].includes(accessLevel)) redirect(`${back}?${errorParam("Choose an access level")}`);
+  if (![0, 1, 2, 3].includes(accessLevel)) redirect(`${back}?${errorParam("Choose an access level")}`);
+  // Only a superadmin can make someone a superadmin, or change a
+  // superadmin's access, so other admins can't promote themselves.
+  if (!admin.isSuperadmin && memberUuid !== admin.memberUuid) {
+    const { data: current } = await supabaseAdmin
+      .from("members")
+      .select("access_level")
+      .eq("member_uuid", memberUuid)
+      .single();
+    const currentLevel = (current as { access_level: number } | null)?.access_level ?? 0;
+    if ((accessLevel === 3 || currentLevel === 3) && accessLevel !== currentLevel) {
+      redirect(`${back}?${errorParam("Only a superadmin can grant or remove superadmin access")}`);
+    }
+  }
   const newPassword = String(formData.get("new_password") ?? "");
 
   const update: Record<string, unknown> = memberRow(parsed.data);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { BookOpen, X } from "lucide-react";
 import BibleVerseLookup from "./BibleVerseLookup";
 
@@ -9,6 +10,10 @@ import BibleVerseLookup from "./BibleVerseLookup";
 // or page — tap the button to open a compact panel above it.
 export default function FloatingVerseLookup() {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+
+  // Not over the live quiz, where it would cover the answer buttons.
+  if (pathname.startsWith("/games") || pathname.startsWith("/admin/host")) return null;
 
   return (
     <>

@@ -1,0 +1,192 @@
+import Link from "next/link";
+import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import { requireSuperadmin } from "@/lib/adminAuth";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { OPTION_LETTERS, QUIZ_CATEGORY_LABELS, type QuizCategory } from "@/lib/quizTypes";
+import { adminInput, adminLabel } from "@/components/admin/MemberFields";
+import ConfirmButton from "@/components/admin/ConfirmButton";
+import { deleteQuestionAction, importQuestionsAction, saveQuestionAction, toggleQuestionAction } from "../../../games-actions";
+
+export const metadata = { title: "Question Bank" };
+
+interface Question {
+  id: string;
+  category: QuizCategory;
+  question: string;
+  options: string[];
+  correct: number;
+  reference: string | null;
+  active: boolean;
+}
+
+export default async function QuestionBankPage({ searchParams }: PageProps<"/admin/games/questions">) {
+  await requireSuperadmin();
+  const params = await searchParams;
+  const { data } = await supabaseAdmin
+    .from("quiz_questions")
+    .select("id, category, question, options, correct, reference, active")
+    .order("category", { ascending: false })
+    .order("created_at");
+  const questions = (data ?? []) as Question[];
+  const editing = questions.find((q) => q.id === params.edit);
+  const blank: Omit<Question, "id" | "active"> = { category: "CHRISTMAS", question: "", options: ["", "", "", ""], correct: 0, reference: null };
+  const form = editing ?? blank;
+
+  const notice = params.saved
+    ? "Saved."
+    : params.imported !== undefined
+      ? `Added ${params.imported} of ${params.of} questions${Number(params.imported) < Number(params.of) ? " (the rest were already in the bank)" : ""}.`
+      : null;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <Link href="/admin/games" className="inline-flex items-center gap-1 text-sm text-blue-900 hover:underline">
+          <ArrowLeft size={16} />
+          Back to Games
+        </Link>
+        <h1 className="mt-2 text-2xl font-bold text-blue-900">Question Bank</h1>
+        <p className="text-sm text-gray-500">
+          {questions.filter((q) => q.active).length} active of {questions.length}. Inactive questions are never picked for a game.
+        </p>
+      </div>
+
+      {notice && <p className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{notice}</p>}
+      {params.error && <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{String(params.error)}</p>}
+
+      <form
+        id="editor"
+        key={editing?.id ?? "new"}
+        action={saveQuestionAction}
+        className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6"
+      >
+        <h2 className="font-bold text-blue-900">{editing ? "Edit question" : "Add a question"}</h2>
+        {editing && <input type="hidden" name="id" value={editing.id} />}
+        <div className="grid gap-4 sm:grid-cols-[1fr_3fr]">
+          <div>
+            <label htmlFor="category" className={adminLabel}>Category</label>
+            <select id="category" name="category" defaultValue={form.category} className={adminInput}>
+              <option value="CHRISTMAS">Christmas</option>
+              <option value="BIBLE">Bible</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="question" className={adminLabel}>Question</label>
+            <input id="question" name="question" required maxLength={300} defaultValue={form.question} className={adminInput} />
+          </div>
+        </div>
+        <fieldset>
+          <legend className={adminLabel}>Answers (tick the right one)</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="correct"
+                  value={i}
+                  defaultChecked={form.correct === i}
+                  aria-label={`${OPTION_LETTERS[i]} is the right answer`}
+                  className="h-5 w-5 accent-green-700"
+                />
+                <span className="w-5 font-bold text-gray-500">{OPTION_LETTERS[i]}</span>
+                <input name={`option${i}`} required maxLength={100} defaultValue={form.options[i]} aria-label={`Answer ${OPTION_LETTERS[i]}`} className={adminInput} />
+              </div>
+            ))}
+          </div>
+        </fieldset>
+        <div className="max-w-xs">
+          <label htmlFor="reference" className={adminLabel}>Bible reference (optional)</label>
+          <input id="reference" name="reference" maxLength={60} placeholder="Luke 2:7" defaultValue={form.reference ?? ""} className={adminInput} />
+        </div>
+        <div className="flex gap-3">
+          <button type="submit" className="rounded-lg bg-blue-900 px-5 py-2.5 font-semibold text-white hover:bg-blue-800">
+            {editing ? "Save changes" : "Add question"}
+          </button>
+          {editing && (
+            <Link href="/admin/games/questions" className="rounded-lg border border-gray-300 px-5 py-2.5 text-gray-700 hover:bg-gray-50">
+              Cancel
+            </Link>
+          )}
+        </div>
+      </form>
+
+      <details id="import" className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6" open={!!params.error && !editing}>
+        <summary className="cursor-pointer font-bold text-blue-900">Add many at once</summary>
+        <form action={importQuestionsAction} className="mt-3 space-y-3">
+          <p className="text-sm text-gray-600">
+            One question per line, parts separated by <code>|</code>, with the <b>right answer first</b>:
+            <br />
+            <code className="text-xs">Category | Question | Right answer | Wrong 1 | Wrong 2 | Wrong 3 | Reference</code>
+            <br />
+            Category is <code>Christmas</code> or <code>Bible</code>; the reference is optional.
+          </p>
+          <textarea
+            name="lines"
+            rows={6}
+            placeholder="Christmas | Where was Jesus born? | Bethlehem | Nazareth | Jerusalem | Capernaum | Luke 2:4-7"
+            className={`${adminInput} font-mono text-sm`}
+          />
+          <button type="submit" className="rounded-lg bg-blue-900 px-5 py-2.5 font-semibold text-white hover:bg-blue-800">
+            Add questions
+          </button>
+        </form>
+      </details>
+
+      {(["CHRISTMAS", "BIBLE"] as const).map((cat) => {
+        const list = questions.filter((q) => q.category === cat);
+        return (
+          <section key={cat} className="rounded-2xl border border-gray-200 bg-white shadow-sm">
+            <h2 className="border-b border-gray-100 px-4 py-3 font-bold text-blue-900 sm:px-6">
+              {QUIZ_CATEGORY_LABELS[cat]} ({list.length})
+            </h2>
+            <ul className="divide-y divide-gray-100">
+              {list.map((q) => (
+                <li key={q.id} className={`flex flex-wrap items-start gap-3 px-4 py-3 sm:px-6 ${q.active ? "" : "bg-gray-50 text-gray-400"}`}>
+                  <div className="min-w-0 flex-1 basis-72">
+                    <p className="font-semibold">{q.question}</p>
+                    <p className="mt-1 text-sm">
+                      {q.options.map((o, i) => (
+                        <span key={i} className={i === q.correct ? "font-semibold text-green-700" : "text-gray-500"}>
+                          {i > 0 && " · "}
+                          {o}
+                        </span>
+                      ))}
+                      {q.reference && <span className="text-gray-400"> — {q.reference}</span>}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <form action={toggleQuestionAction}>
+                      <input type="hidden" name="id" value={q.id} />
+                      <input type="hidden" name="active" value={String(!q.active)} />
+                      <button type="submit" className="rounded-lg border border-gray-300 px-3 py-1 text-sm text-gray-700 hover:bg-gray-100">
+                        {q.active ? "Turn off" : "Turn on"}
+                      </button>
+                    </form>
+                    <Link
+                      href={`/admin/games/questions?edit=${q.id}#editor`}
+                      className="rounded-lg border border-gray-300 p-1.5 text-gray-700 hover:bg-gray-100"
+                      aria-label="Edit"
+                      title="Edit"
+                    >
+                      <Pencil size={16} />
+                    </Link>
+                    <form action={deleteQuestionAction}>
+                      <input type="hidden" name="id" value={q.id} />
+                      <ConfirmButton
+                        message="Delete this question? Games already played keep their copy."
+                        className="rounded-lg border border-red-200 p-1.5 text-red-700 hover:bg-red-50"
+                        label="Delete"
+                      >
+                        <Trash2 size={16} />
+                      </ConfirmButton>
+                    </form>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}

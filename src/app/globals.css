@@ -109,3 +109,24 @@ html {
 .animate-fade-in {
   animation: fade-in 0.2s ease-out;
 }
+
+/* Slow snowfall behind the live quiz (/games). */
+@keyframes snow-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0);
+  }
+  100% {
+    transform: translate3d(4vw, 110vh, 0);
+  }
+}
+
+.animate-snow {
+  animation: snow-fall linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-snow {
+    animation: none;
+    display: none;
+  }
+}

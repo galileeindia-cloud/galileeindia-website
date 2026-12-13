@@ -28,6 +28,11 @@ export default async function AdminPanelLayout({ children }: LayoutProps<"/admin
                 Members
               </Link>
             )}
+            {admin.isSuperadmin && (
+              <Link href="/admin/games" className="hover:text-amber-300">
+                Games
+              </Link>
+            )}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
             <span className="text-blue-200">

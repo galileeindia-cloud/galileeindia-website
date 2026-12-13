@@ -8,19 +8,24 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { normalizePhone } from "@/lib/phone";
 
 // Admin login for /admin. Admins are members with access_level 1 (reports
-// + add/edit members) or 2 (reports only), who log in with their phone
-// number and a password stored as a bcrypt hash in members.password_hash.
+// + add/edit members), 2 (reports only) or 3 (superadmin: everything an
+// admin can do, plus hosting games.galileeindia.com and granting
+// superadmin), who log in with their phone number and a password stored as
+// a bcrypt hash in members.password_hash.
 //
 // The session is a signed cookie holding the member's id and expiry. Every
 // request re-reads the member, so removing their access or changing their
 // password ends existing sessions straight away.
 
-export const ACCESS_LEVELS = { member: 0, admin: 1, reportsOnly: 2 } as const;
+export const ACCESS_LEVELS = { member: 0, admin: 1, reportsOnly: 2, superadmin: 3 } as const;
 export const ACCESS_LABELS: Record<number, string> = {
   0: "Member",
   1: "Admin",
   2: "Reports only",
+  3: "Superadmin",
 };
+/** Levels that can log in to /admin. */
+const ADMIN_LEVELS = [1, 2, 3];
 
 const COOKIE = "gpf_admin";
 const SESSION_HOURS = 12;
@@ -28,8 +33,9 @@ const SESSION_HOURS = 12;
 export interface Admin {
   memberUuid: string;
   name: string;
-  accessLevel: 1 | 2;
+  accessLevel: 1 | 2 | 3;
   canEdit: boolean;
+  isSuperadmin: boolean;
 }
 
 interface AdminRow {
@@ -80,6 +86,18 @@ function decodeSession(token: string | undefined): { m: string; p: string; e: nu
   }
 }
 
+/**
+ * `value` if it is a page inside /admin (so login can send someone back
+ * there), otherwise null. Anything else -- another site, "//host", a
+ * backslash trick -- is refused, so the login page can't be used to send
+ * people somewhere unexpected.
+ */
+export function safeAdminPath(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  if (!/^\/admin\/[A-Za-z0-9\-_/?=&%.]*$/.test(value) || value.includes("//") || value.includes("..")) return null;
+  return value;
+}
+
 export const PASSWORD_RULE = "At least 10 characters, including a letter and a number.";
 
 /** Why `password` is too weak, or null if it meets PASSWORD_RULE. */
@@ -107,7 +125,7 @@ export async function logIn(phone: string, password: string): Promise<boolean> {
   const { data, error } = await supabaseAdmin
     .from("members")
     .select("member_uuid, salutation, full_name, phone, access_level, password_hash")
-    .in("access_level", [1, 2])
+    .in("access_level", ADMIN_LEVELS)
     .not("password_hash", "is", null);
   if (error) throw error;
 
@@ -165,14 +183,15 @@ export const getAdmin = cache(async (): Promise<Admin | null> => {
   if (error) throw error;
 
   const row = data as AdminRow | null;
-  if (!row || (row.access_level !== 1 && row.access_level !== 2) || !row.password_hash) return null;
+  if (!row || !ADMIN_LEVELS.includes(row.access_level) || !row.password_hash) return null;
   if (passwordStamp(row.password_hash) !== session.p) return null;
 
   return {
     memberUuid: row.member_uuid,
     name: row.salutation ? `${row.salutation} ${row.full_name}` : row.full_name,
-    accessLevel: row.access_level,
-    canEdit: row.access_level === 1,
+    accessLevel: row.access_level as 1 | 2 | 3,
+    canEdit: row.access_level === 1 || row.access_level === 3,
+    isSuperadmin: row.access_level === 3,
   };
 });
 
@@ -181,6 +200,13 @@ export async function requireAdmin(options: { edit?: boolean } = {}): Promise<Ad
   const admin = await getAdmin();
   if (!admin) redirect("/admin/login");
   if (options.edit && !admin.canEdit) redirect("/admin?notice=view-only");
+  return admin;
+}
+
+/** For the live quiz pages: only level 3 can host games. */
+export async function requireSuperadmin(): Promise<Admin> {
+  const admin = await requireAdmin();
+  if (!admin.isSuperadmin) redirect("/admin?notice=superadmin-only");
   return admin;
 }
 
@@ -193,7 +219,7 @@ export const RESET_MINUTES = 30;
 const signReset = (payload: string) => sign(`reset.${payload}`);
 
 /**
- * Admins (level 1 or 2) whose phone matches and who have an email to send a
+ * Admins (level 1, 2 or 3) whose phone matches and who have an email to send a
  * reset link to. Usually zero or one.
  */
 export async function adminsForReset(phone: string) {
@@ -202,7 +228,7 @@ export async function adminsForReset(phone: string) {
   const { data, error } = await supabaseAdmin
     .from("members")
     .select("member_uuid, salutation, full_name, phone, email, access_level, password_hash")
-    .in("access_level", [1, 2])
+    .in("access_level", ADMIN_LEVELS)
     .not("password_hash", "is", null)
     .not("email", "is", null);
   if (error) throw error;
@@ -250,7 +276,7 @@ export async function adminForResetToken(token: string): Promise<{ memberUuid: s
     .eq("member_uuid", claim.m)
     .maybeSingle();
   const row = data as AdminRow | null;
-  if (!row || (row.access_level !== 1 && row.access_level !== 2) || !row.password_hash) return null;
+  if (!row || !ADMIN_LEVELS.includes(row.access_level) || !row.password_hash) return null;
   if (passwordStamp(row.password_hash) !== claim.p) return null;
 
   return { memberUuid: row.member_uuid, name: row.salutation ? `${row.salutation} ${row.full_name}` : row.full_name };

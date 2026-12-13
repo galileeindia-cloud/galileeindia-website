@@ -28,6 +28,7 @@ const NOTICES: Record<string, { tone: "ok" | "error"; text: string }> = {
   "bad-dates": { tone: "error", text: `Choose a To date on or after the From date, at most ${MAX_REPORT_DAYS} days apart.` },
   "password-reset": { tone: "ok", text: "Your new password is saved, and you're logged in." },
   "view-only": { tone: "error", text: "Your access is for reports only, so you can't edit members." },
+  "superadmin-only": { tone: "error", text: "Only a Superadmin can host games." },
 };
 
 function ordinal(n: number) {

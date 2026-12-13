@@ -41,6 +41,8 @@ export default async function EditMemberPage({ params, searchParams }: PageProps
   if (!member) notFound();
 
   const isSelf = member.member_uuid === admin.memberUuid;
+  // Admins can't change their own access, and only a superadmin can change a superadmin's.
+  const levelLocked = isSelf || (!admin.isSuperadmin && member.access_level === 3);
   const familyNo = `F-${String(member.family_sequence_id).padStart(4, "0")}`;
 
   return (
@@ -72,18 +74,26 @@ export default async function EditMemberPage({ params, searchParams }: PageProps
                 id="access_level"
                 name="access_level"
                 defaultValue={member.access_level}
-                disabled={isSelf}
+                disabled={levelLocked}
                 className={adminInput}
               >
                 <option value={0}>0 · {ACCESS_LABELS[0]}</option>
                 <option value={1}>1 · {ACCESS_LABELS[1]} (reports + edit members)</option>
                 <option value={2}>2 · {ACCESS_LABELS[2]}</option>
+                {/* Only a superadmin can grant it; a member who already has it keeps the option shown. */}
+                {(admin.isSuperadmin || member.access_level === 3) && (
+                  <option value={3}>
+                    3 · {ACCESS_LABELS[3]} (admin + host games)
+                  </option>
+                )}
               </select>
-              {isSelf && (
-                <>
-                  <input type="hidden" name="access_level" value={member.access_level} />
-                  <p className="text-xs text-gray-500 mt-1">You can&rsquo;t change your own access.</p>
-                </>
+              {levelLocked && <input type="hidden" name="access_level" value={member.access_level} />}
+              {isSelf ? (
+                <p className="text-xs text-gray-500 mt-1">You can&rsquo;t change your own access.</p>
+              ) : (
+                levelLocked && (
+                  <p className="text-xs text-gray-500 mt-1">Only a superadmin can change a superadmin&rsquo;s access.</p>
+                )
               )}
             </div>
             <div>
