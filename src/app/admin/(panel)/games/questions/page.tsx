@@ -1,11 +1,17 @@
 import Link from "next/link";
-import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Download, FileSpreadsheet, Pencil, Trash2, Upload } from "lucide-react";
 import { requireSuperadmin } from "@/lib/adminAuth";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { OPTION_LETTERS, QUIZ_CATEGORY_LABELS, type QuizCategory } from "@/lib/quizTypes";
 import { adminInput, adminLabel } from "@/components/admin/MemberFields";
 import ConfirmButton from "@/components/admin/ConfirmButton";
-import { deleteQuestionAction, importQuestionsAction, saveQuestionAction, toggleQuestionAction } from "../../../games-actions";
+import {
+  deleteQuestionAction,
+  importCsvAction,
+  importQuestionsAction,
+  saveQuestionAction,
+  toggleQuestionAction,
+} from "../../../games-actions";
 
 export const metadata = { title: "Question Bank" };
 
@@ -44,6 +50,8 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
 
   const notice = params.saved
     ? "Saved."
+    : params.csv_added !== undefined
+      ? `From the CSV: ${params.csv_added} added, ${params.csv_updated} updated.`
     : params.imported !== undefined
       ? `Added ${params.imported} of ${params.of} questions${Number(params.imported) < Number(params.of) ? " (the rest were already in the bank)" : ""}.`
       : null;
@@ -143,8 +151,67 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
         </div>
       </form>
 
-      <details id="import" className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6" open={!!params.error && !editing}>
-        <summary className="cursor-pointer font-bold text-blue-900">Add many at once</summary>
+      <section id="csv" className="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+        <h2 className="flex items-center gap-2 font-bold text-blue-900">
+          <FileSpreadsheet size={18} />
+          Add or update questions from a CSV file
+        </h2>
+        <ol className="list-decimal space-y-1 pl-5 text-sm text-gray-600">
+          <li>
+            Download the <b>template</b> (to add new questions) or <b>export</b> the current questions (to edit them).
+          </li>
+          <li>
+            Fill it in with Excel or Google Sheets, one question per row, <b>right answer first</b>. Category is{" "}
+            <code>Christmas</code> or <code>Bible</code>. Reference and the Telugu columns are optional. Active is{" "}
+            <code>yes</code> or <code>no</code>.
+          </li>
+          <li>
+            Save as <b>CSV UTF-8</b> (in Excel: File → Save As → &ldquo;CSV UTF-8 (Comma delimited)&rdquo;), otherwise
+            Telugu turns into question marks.
+          </li>
+          <li>
+            Upload it. A question already in the bank (same English wording) is updated, and blank reference or Telugu
+            cells keep what&rsquo;s already there. The others are added. If any row has a mistake, nothing is saved and
+            you&rsquo;re told which row.
+          </li>
+        </ol>
+        <div className="flex flex-wrap gap-3">
+          <a
+            href="/admin/games/questions/template"
+            className="inline-flex items-center gap-2 rounded-lg border border-blue-900 px-4 py-2 text-sm font-semibold text-blue-900 hover:bg-blue-50"
+          >
+            <Download size={16} />
+            Download template
+          </a>
+          <a
+            href="/admin/games/questions/export"
+            className="inline-flex items-center gap-2 rounded-lg border border-green-700 px-4 py-2 text-sm font-semibold text-green-800 hover:bg-green-50"
+          >
+            <Download size={16} />
+            Export current questions
+          </a>
+        </div>
+        <form action={importCsvAction} className="flex flex-wrap items-center gap-3">
+          <label htmlFor="csv-file" className="sr-only">
+            CSV file
+          </label>
+          <input
+            id="csv-file"
+            name="file"
+            type="file"
+            accept=".csv,text/csv"
+            required
+            className="text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-4 file:py-2 file:font-semibold file:text-gray-700 hover:file:bg-gray-200"
+          />
+          <button type="submit" className="inline-flex items-center gap-2 rounded-lg bg-blue-900 px-5 py-2.5 font-semibold text-white hover:bg-blue-800">
+            <Upload size={16} />
+            Upload CSV
+          </button>
+        </form>
+      </section>
+
+      <details id="import" className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+        <summary className="cursor-pointer font-bold text-blue-900">Or paste many at once (one per line)</summary>
         <form action={importQuestionsAction} className="mt-3 space-y-3">
           <p className="text-sm text-gray-600">
             One question per line, parts separated by <code>|</code>, with the <b>right answer first</b>:

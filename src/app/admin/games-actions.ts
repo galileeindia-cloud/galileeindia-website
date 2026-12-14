@@ -6,6 +6,8 @@ import { getAdmin, requireSuperadmin } from "@/lib/adminAuth";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { advanceGame, closeQuestion, createGame, deleteGame, finishGame, QuizError } from "@/lib/quiz";
 import type { QuizCategory } from "@/lib/quizTypes";
+import { parseCsv } from "@/lib/csv";
+import { QUESTION_CSV_COLUMNS } from "@/lib/quizCsv";
 
 const err = (message: string) => `error=${encodeURIComponent(message)}`;
 const isCategory = (v: unknown): v is QuizCategory => v === "BIBLE" || v === "CHRISTMAS";
@@ -185,4 +187,87 @@ export async function importQuestionsAction(formData: FormData) {
   }
   revalidatePath(BANK);
   redirect(`${BANK}?imported=${fresh.length}&of=${rows.length}`);
+}
+
+/**
+ * Upload a CSV in the template's layout (see quizCsv.ts). Every row is
+ * checked first and nothing is saved if any row has a problem. A row whose
+ * English question is already in the bank updates that question; the rest
+ * are added.
+ */
+export async function importCsvAction(formData: FormData) {
+  await requireSuperadmin();
+  const back = (msg: string) => redirect(`${BANK}?${err(msg)}#csv`);
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) back("Choose a CSV file to upload");
+  if ((file as File).size > 900_000) back("That file is too big. Split it into smaller files.");
+
+  const rows = parseCsv(await (file as File).text());
+  if (rows.length < 2) back("The file has no questions. Fill in rows under the column names.");
+  const header = rows[0].map((h) => h.trim().toLowerCase().replace(/\s+/g, "_"));
+  const col = Object.fromEntries(QUESTION_CSV_COLUMNS.map((c) => [c, header.indexOf(c)])) as Record<
+    (typeof QUESTION_CSV_COLUMNS)[number],
+    number
+  >;
+  const required = ["category", "question", "right_answer", "wrong_answer_1", "wrong_answer_2", "wrong_answer_3"] as const;
+  const missing = required.filter((c) => col[c] < 0);
+  if (missing.length) back(`The first row must have the template's column names. Missing: ${missing.join(", ")}`);
+
+  const problems: string[] = [];
+  const seen = new Set<string>();
+  const parsed = [];
+  for (const [n, r] of rows.slice(1).entries()) {
+    const line = n + 2; // as numbered in a spreadsheet (row 1 = column names)
+    const get = (c: (typeof QUESTION_CSV_COLUMNS)[number]) => (col[c] >= 0 ? tidy(r[col[c]]) : "");
+    const cat = get("category").toUpperCase();
+    const activeText = get("active").toLowerCase();
+    const checked = checkQuestion({
+      category: cat === "XMAS" ? "CHRISTMAS" : cat,
+      question: get("question"),
+      options: [get("right_answer"), get("wrong_answer_1"), get("wrong_answer_2"), get("wrong_answer_3")],
+      correct: 0,
+      reference: get("reference").slice(0, 60) || null,
+      question_te: get("question_te"),
+      options_te: [get("right_answer_te"), get("wrong_answer_1_te"), get("wrong_answer_2_te"), get("wrong_answer_3_te")],
+    });
+    if ("problem" in checked) {
+      problems.push(`Row ${line}: ${checked.problem}`);
+      continue;
+    }
+    const key = checked.row.question.toLowerCase();
+    if (seen.has(key)) {
+      problems.push(`Row ${line}: the same question is in the file twice`);
+      continue;
+    }
+    seen.add(key);
+    parsed.push({ ...checked.row, active: !["no", "n", "false", "0", "off"].includes(activeText) });
+  }
+  if (problems.length) {
+    back(`Nothing was saved. ${problems.slice(0, 5).join(" · ")}${problems.length > 5 ? ` · and ${problems.length - 5} more` : ""}`);
+  }
+
+  const existing = await supabaseAdmin.from("quiz_questions").select("id, question");
+  if (existing.error) back("Couldn't read the question bank. Please try again.");
+  const idByQuestion = new Map((existing.data ?? []).map((q) => [String(q.question).toLowerCase(), q.id as string]));
+  const toAdd = parsed.filter((q) => !idByQuestion.has(q.question.toLowerCase()));
+  const toUpdate = parsed.filter((q) => idByQuestion.has(q.question.toLowerCase()));
+
+  if (toAdd.length) {
+    const { error } = await supabaseAdmin.from("quiz_questions").insert(toAdd);
+    if (error) back("Couldn't add the questions. Please try again.");
+  }
+  for (const q of toUpdate) {
+    // Blank optional cells keep what the bank already has (so a file without
+    // Telugu never wipes out Telugu typed in earlier).
+    const { reference, question_te, options_te, ...rest } = q;
+    const change = {
+      ...rest,
+      ...(reference ? { reference } : {}),
+      ...(question_te ? { question_te, options_te } : {}),
+    };
+    const { error } = await supabaseAdmin.from("quiz_questions").update(change).eq("id", idByQuestion.get(q.question.toLowerCase())!);
+    if (error) back(`Added ${toAdd.length}, but couldn't update "${q.question}". Please upload the file again.`);
+  }
+  revalidatePath(BANK);
+  redirect(`${BANK}?csv_added=${toAdd.length}&csv_updated=${toUpdate.length}`);
 }
