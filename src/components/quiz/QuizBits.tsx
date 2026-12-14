@@ -108,12 +108,22 @@ export function Leaderboard({ rows, highlight, big = false }: { rows: LeaderRow[
         >
           <span className="w-8 text-center font-extrabold">{i === 0 ? <Crown className="mx-auto text-amber-300" size={big ? 30 : 22} /> : i + 1}</span>
           <span className="flex-1 truncate font-semibold">{r.name}</span>
-          <span className="text-sm opacity-80">{r.correct} right</span>
-          <span className="w-20 text-right font-extrabold tabular-nums">{r.score}</span>
+          <span className="text-sm tabular-nums opacity-80">{formatSeconds(r.seconds)}</span>
+          <span className="w-16 text-right font-extrabold tabular-nums">
+            {r.score} <span className="text-sm font-semibold opacity-80">{r.score === 1 ? "pt" : "pts"}</span>
+          </span>
         </li>
       ))}
     </ol>
   );
+}
+
+/** 83.4 → "1:23.4", 9.25 → "9.3s" */
+export function formatSeconds(total: number) {
+  const s = Math.round(total * 10) / 10;
+  if (s < 60) return `${s.toFixed(1)}s`;
+  const m = Math.floor(s / 60);
+  return `${m}:${(s - m * 60).toFixed(1).padStart(4, "0")}`;
 }
 
 export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {

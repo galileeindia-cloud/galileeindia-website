@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Loader2, PartyPopper, Trophy } from "lucide-react";
 import { QUIZ_CATEGORY_LABELS, type QuizState } from "@/lib/quizTypes";
-import { Card, Leaderboard, OptionTile, TimerBar, useClock } from "./QuizBits";
+import { Card, formatSeconds, Leaderboard, OptionTile, TimerBar, useClock } from "./QuizBits";
 
 interface Saved {
   playerId: string;
@@ -164,7 +164,9 @@ export default function QuizPlayer({ code }: { code: string }) {
             Question {state.index + 1} of {state.total}
           </span>
         )}
-        <span className="text-amber-200">{me.score} pts</span>
+        <span className="text-amber-200">
+          {me.score} {me.score === 1 ? "pt" : "pts"}
+        </span>
       </div>
 
       {state.phase === "lobby" && (
@@ -215,7 +217,7 @@ export default function QuizPlayer({ code }: { code: string }) {
           {state.phase === "reveal" && (
             <Card className="text-center">
               <p className="text-3xl font-extrabold">
-                {me.answer?.correct ? `Correct! +${me.answer.points}` : me.answer ? "Not this time" : "No answer"}
+                {me.answer?.correct ? "Correct! +1" : me.answer ? "Not this time" : "No answer"}
               </p>
               {!me.answer?.correct && state.correct !== null && (
                 <p className="mt-1 text-white/90">
@@ -225,7 +227,7 @@ export default function QuizPlayer({ code }: { code: string }) {
               )}
               {state.reference && <p className="mt-1 text-sm text-amber-200">{state.reference}</p>}
               <p className="mt-3 text-white/90">
-                You&rsquo;re <b>{ordinal(me.rank)}</b> of {state.playerCount} with <b>{me.score}</b> points
+                You&rsquo;re <b>{ordinal(me.rank)}</b> of {state.playerCount} with <b>{me.score}</b> {me.score === 1 ? "point" : "points"}
               </p>
               <p className="mt-2 text-sm text-white/70">Waiting for the next question…</p>
             </Card>
@@ -267,7 +269,8 @@ export default function QuizPlayer({ code }: { code: string }) {
             <Trophy className="mx-auto text-amber-300" size={48} />
             <h1 className="mt-2 text-3xl font-extrabold">{me.rank <= 3 ? "Well done!" : "Thanks for playing!"}</h1>
             <p className="mt-1 text-white/90">
-              You finished <b>{ordinal(me.rank)}</b> of {state.playerCount} with <b>{me.score}</b> points
+              You finished <b>{ordinal(me.rank)}</b> of {state.playerCount} with <b>{me.score}</b>{" "}
+              {me.score === 1 ? "point" : "points"} in {formatSeconds(me.seconds)}
             </p>
           </div>
           <div className="mt-5">

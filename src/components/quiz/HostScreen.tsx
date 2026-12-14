@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { ArrowLeft, Expand, Loader2, Users } from "lucide-react";
 import { QUIZ_CATEGORY_LABELS, type QuizState } from "@/lib/quizTypes";
 import { advanceAction, closeQuestionAction, endGameAction } from "@/app/admin/games-actions";
-import { Card, Leaderboard, OptionTile, TimerBar, useClock } from "./QuizBits";
+import { Card, formatSeconds, Leaderboard, OptionTile, TimerBar, useClock } from "./QuizBits";
 
 const JOIN_AT = "galileeindia.com/games";
 
@@ -244,7 +244,9 @@ export default function HostScreen({ id, qrSvg, joinUrl }: { id: string; qrSvg: 
                   {row && (
                     <>
                       <p className="w-full truncate text-2xl font-bold sm:text-3xl">{row.name}</p>
-                      <p className="text-xl text-amber-200">{row.score} pts</p>
+                      <p className="text-xl text-amber-200">
+                        {row.score} {row.score === 1 ? "pt" : "pts"} · {formatSeconds(row.seconds)}
+                      </p>
                     </>
                   )}
                   <div

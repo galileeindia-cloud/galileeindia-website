@@ -11,7 +11,8 @@ import type { LeaderRow, QuizCategory, QuizPhase, QuizState } from "./quizTypes"
  * then their screens poll /api/games/<code> about once a second. Timing is
  * decided on the server: each question opens READY_MS after the host moves
  * on, and closes after the game's seconds per question, or as soon as every
- * player has answered. Faster correct answers score more (1000 down to 500).
+ * player has answered. Each right answer scores 1 point; players with equal
+ * points are ranked by total time taken (see standings).
  */
 
 export const READY_MS = 3000;
@@ -144,16 +145,33 @@ function phaseOf(snapshot: Snapshot, now: number): QuizPhase {
   return "reveal";
 }
 
-function standings(snapshot: Snapshot) {
-  const totals = new Map(snapshot.players.map((p) => [p.id, { ...p, score: 0, correct: 0, ms: 0 }]));
+/**
+ * 1 point per right answer. Equal points are decided by total time: the
+ * seconds taken on every question shown so far, right or wrong, with a
+ * question not answered counting as the full time allowed (so skipping
+ * never helps). Still equal: whoever joined first.
+ */
+function standings(snapshot: Snapshot, now: number) {
+  const { game } = snapshot;
+  const limitMs = game.seconds_per_question * 1000;
+  const { startsAt } = timing(game);
+  // Questions players have seen: all before the current one, plus the
+  // current one once it has opened (or once the game is over).
+  const currentShown = game.status === "finished" || (startsAt !== null && now >= startsAt);
+  const shown = game.current_index < 0 ? 0 : game.current_index + (currentShown ? 1 : 0);
+
+  const totals = new Map(snapshot.players.map((p) => [p.id, { ...p, score: 0, correct: 0, ms: 0, answered: 0 }]));
   for (const a of snapshot.answers) {
     const t = totals.get(a.player_id);
-    if (!t || !a.correct) continue;
-    t.score += a.points;
-    t.correct += 1;
-    t.ms += a.answer_ms;
+    if (!t || a.question_index >= shown) continue;
+    t.answered += 1;
+    t.ms += Math.min(a.answer_ms, limitMs);
+    if (a.correct) {
+      t.score += 1;
+      t.correct += 1;
+    }
   }
-  // Highest score first; equal scores go to whoever was faster overall.
+  for (const t of totals.values()) t.ms += (shown - t.answered) * limitMs;
   return [...totals.values()].sort((a, b) => b.score - a.score || a.ms - b.ms || a.joined_at.localeCompare(b.joined_at));
 }
 
@@ -172,8 +190,8 @@ export async function quizState(
   const current = answers.filter((a) => a.question_index === game.current_index);
   const revealed = phase === "reveal" || phase === "finished";
   const showQuestion = !!q && (phase === "question" || phase === "reveal" || (viewer === "host" && phase === "ready"));
-  const ranked = standings(snapshot);
-  const toRow = (p: (typeof ranked)[number]): LeaderRow => ({ name: p.name, score: p.score, correct: p.correct });
+  const ranked = standings(snapshot, now);
+  const toRow = (p: (typeof ranked)[number]): LeaderRow => ({ name: p.name, score: p.score, correct: p.correct, seconds: p.ms / 1000 });
 
   let me: QuizState["me"] = null;
   if (viewer !== "host" && viewer.playerId) {
@@ -183,6 +201,7 @@ export async function quizState(
       me = {
         name: ranked[rank].name,
         score: ranked[rank].score,
+        seconds: ranked[rank].ms / 1000,
         rank: rank + 1,
         answer: mine
           ? { choice: mine.choice, correct: revealed ? mine.correct : null, points: revealed ? mine.points : null }
@@ -269,7 +288,7 @@ export async function submitAnswer(code: string, playerId: unknown, token: unkno
   const limitMs = game.seconds_per_question * 1000;
   const answerMs = Math.max(0, Math.min(limitMs, now - (startsAt ?? now)));
   const correct = choice === q.correct;
-  const points = correct ? Math.round(1000 - (500 * answerMs) / limitMs) : 0;
+  const points = correct ? 1 : 0;
 
   const insert = await supabaseAdmin.from("quiz_answers").insert({
     player_id: player.id,

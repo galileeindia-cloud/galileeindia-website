@@ -14,8 +14,11 @@ export type QuizPhase = "lobby" | "ready" | "question" | "reveal" | "finished";
 
 export interface LeaderRow {
   name: string;
+  /** 1 point per right answer. */
   score: number;
   correct: number;
+  /** Total time taken, the tie-breaker (unanswered questions count as the full time). */
+  seconds: number;
 }
 
 export interface QuizState {
@@ -46,6 +49,7 @@ export interface QuizState {
   me: {
     name: string;
     score: number;
+    seconds: number;
     rank: number;
     /** This player's answer to the current question, if any. Correctness only once revealed. */
     answer: { choice: number; correct: boolean | null; points: number | null } | null;
