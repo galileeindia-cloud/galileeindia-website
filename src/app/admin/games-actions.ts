@@ -10,7 +10,6 @@ import { parseCsv } from "@/lib/csv";
 import { QUESTION_CSV_COLUMNS } from "@/lib/quizCsv";
 
 const err = (message: string) => `error=${encodeURIComponent(message)}`;
-const ALL_CATEGORIES = "__all__";
 
 /** Category names already in the bank, so "psalms" and "Psalms" end up as one category. */
 async function knownCategories() {
@@ -33,17 +32,18 @@ function canonicalCategory(raw: unknown, known: string[]) {
 export async function createGameAction(formData: FormData) {
   const admin = await requireSuperadmin();
   const title = String(formData.get("title") ?? "").trim().slice(0, 60) || "Christmas Bible Quiz";
-  const picked = String(formData.get("category") ?? "");
+  const picked = formData.getAll("category").map(String);
   const count = Number(formData.get("count"));
   const seconds = Number(formData.get("seconds"));
-  const category = picked === ALL_CATEGORIES ? null : (await knownCategories()).find((c) => c === picked);
-  if (category === undefined) redirect(`/admin/games?${err("Choose the questions to use")}`);
+  const known = await knownCategories();
+  const categories = [...new Set(picked)].filter((c) => known.includes(c));
+  if (!categories.length) redirect(`/admin/games?${err("Tick at least one category of questions")}`);
   if (!Number.isInteger(count) || count < 1 || count > 30) redirect(`/admin/games?${err("Choose 1 to 30 questions")}`);
   if (![10, 15, 20, 30].includes(seconds)) redirect(`/admin/games?${err("Choose the time per question")}`);
 
   let id: string;
   try {
-    id = await createGame({ title, category, count, seconds, hostUuid: admin.memberUuid });
+    id = await createGame({ title, categories, count, seconds, hostUuid: admin.memberUuid });
   } catch (e) {
     if (e instanceof QuizError) redirect(`/admin/games?${err(e.message)}`);
     throw e;

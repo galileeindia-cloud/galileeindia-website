@@ -26,7 +26,6 @@ export default async function AdminGamesPage({ searchParams }: PageProps<"/admin
   const counts = new Map<string, number>();
   for (const q of bank.data ?? []) counts.set(q.category, (counts.get(q.category) ?? 0) + 1);
   const categories = [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-  const totalActive = bank.data?.length ?? 0;
 
   return (
     <div className="space-y-6">
@@ -50,17 +49,22 @@ export default async function AdminGamesPage({ searchParams }: PageProps<"/admin
             <label htmlFor="title" className={adminLabel}>Title</label>
             <input id="title" name="title" defaultValue="Christmas Bible Quiz" maxLength={60} className={adminInput} />
           </div>
-          <div>
-            <label htmlFor="category" className={adminLabel}>Questions</label>
-            <select id="category" name="category" defaultValue={categories[0]?.[0] ?? "__all__"} className={adminInput}>
-              {categories.map(([name, n]) => (
-                <option key={name} value={name}>
-                  {categoryLabel(name)} ({n})
-                </option>
-              ))}
-              <option value="__all__">All categories ({totalActive})</option>
-            </select>
-          </div>
+          <fieldset className="sm:col-span-2 lg:col-span-1 lg:row-span-2">
+            <legend className={adminLabel}>Questions</legend>
+            {!categories.length ? (
+              <p className="text-sm text-gray-500">No active questions yet.</p>
+            ) : (
+              <div className="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-gray-300 p-2">
+                {categories.map(([name, n], i) => (
+                  <label key={name} className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-blue-50">
+                    <input type="checkbox" name="category" value={name} defaultChecked={i === 0} className="h-4 w-4 accent-blue-900" />
+                    <span className="text-gray-900">{categoryLabel(name)}</span>
+                    <span className="text-gray-500">({n})</span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </fieldset>
           <div>
             <label htmlFor="count" className={adminLabel}>How many</label>
             <input id="count" name="count" type="number" min={1} max={30} defaultValue={10} className={adminInput} />
@@ -75,7 +79,7 @@ export default async function AdminGamesPage({ searchParams }: PageProps<"/admin
           </div>
         </div>
         <p className="text-sm text-gray-500">
-          Questions are picked at random from the active ones, with the answers shuffled. You&rsquo;ll get a 6-digit
+          Tick one or more categories. Questions are picked at random from the active ones in them, with the answers shuffled. You&rsquo;ll get a 6-digit
           code to show on the screen; players join at <b>galileeindia.com/games</b>.
         </p>
         <button type="submit" className="inline-flex items-center gap-2 rounded-lg bg-blue-900 px-5 py-2.5 font-semibold text-white hover:bg-blue-800">

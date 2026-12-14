@@ -344,19 +344,19 @@ function shuffle<T>(items: T[]) {
 
 export async function createGame(input: {
   title: string;
-  /** A category name, or null for questions from every category. */
-  category: QuizCategory | null;
+  /** The categories to draw questions from (at least one). */
+  categories: QuizCategory[];
   count: number;
   seconds: number;
   hostUuid: string;
 }) {
   let query = supabaseAdmin.from("quiz_questions").select("question, options, correct, category, reference, question_te, options_te")
     .eq("active", true);
-  if (input.category) query = query.eq("category", input.category);
+  query = query.in("category", input.categories);
   const { data, error } = await query;
   if (error) throw error;
   const bank = (data ?? []) as GameQuestion[];
-  if (!bank.length) throw new QuizError("There are no active questions in that category yet.");
+  if (!bank.length) throw new QuizError("There are no active questions in those categories yet.");
 
   const questions = shuffle(bank)
     .slice(0, input.count)
