@@ -16,6 +16,8 @@ interface Question {
   options: string[];
   correct: number;
   reference: string | null;
+  question_te: string | null;
+  options_te: string[] | null;
   active: boolean;
 }
 
@@ -24,12 +26,20 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
   const params = await searchParams;
   const { data } = await supabaseAdmin
     .from("quiz_questions")
-    .select("id, category, question, options, correct, reference, active")
+    .select("id, category, question, options, correct, reference, question_te, options_te, active")
     .order("category", { ascending: false })
     .order("created_at");
   const questions = (data ?? []) as Question[];
   const editing = questions.find((q) => q.id === params.edit);
-  const blank: Omit<Question, "id" | "active"> = { category: "CHRISTMAS", question: "", options: ["", "", "", ""], correct: 0, reference: null };
+  const blank: Omit<Question, "id" | "active"> = {
+    category: "CHRISTMAS",
+    question: "",
+    options: ["", "", "", ""],
+    correct: 0,
+    reference: null,
+    question_te: null,
+    options_te: null,
+  };
   const form = editing ?? blank;
 
   const notice = params.saved
@@ -94,6 +104,29 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
             ))}
           </div>
         </fieldset>
+        <fieldset className="space-y-3 rounded-xl border border-gray-200 p-3 sm:p-4">
+          <legend className="px-1 text-sm font-semibold text-gray-700">Telugu (optional, shown under the English)</legend>
+          <div>
+            <label htmlFor="question_te" className={adminLabel}>Question in Telugu</label>
+            <input id="question_te" name="question_te" lang="te" maxLength={400} defaultValue={form.question_te ?? ""} className={adminInput} />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="flex items-center gap-2">
+                <span className="w-5 font-bold text-gray-500">{OPTION_LETTERS[i]}</span>
+                <input
+                  name={`option_te${i}`}
+                  lang="te"
+                  maxLength={150}
+                  defaultValue={form.options_te?.[i] ?? ""}
+                  aria-label={`Answer ${OPTION_LETTERS[i]} in Telugu`}
+                  className={adminInput}
+                />
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-gray-500">Put each Telugu answer next to the same letter as its English answer.</p>
+        </fieldset>
         <div className="max-w-xs">
           <label htmlFor="reference" className={adminLabel}>Bible reference (optional)</label>
           <input id="reference" name="reference" maxLength={60} placeholder="Luke 2:7" defaultValue={form.reference ?? ""} className={adminInput} />
@@ -118,7 +151,12 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
             <br />
             <code className="text-xs">Category | Question | Right answer | Wrong 1 | Wrong 2 | Wrong 3 | Reference</code>
             <br />
-            Category is <code>Christmas</code> or <code>Bible</code>; the reference is optional.
+            and, if you have it, Telugu after that, also right answer first:
+            <br />
+            <code className="text-xs">… | Reference | Telugu question | Telugu right | Telugu wrong 1 | Telugu wrong 2 | Telugu wrong 3</code>
+            <br />
+            Category is <code>Christmas</code> or <code>Bible</code>; the reference and Telugu are optional. Leave the reference
+            empty (<code>| |</code>) if you add Telugu without one.
           </p>
           <textarea
             name="lines"
@@ -153,6 +191,24 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
                       ))}
                       {q.reference && <span className="text-gray-400"> — {q.reference}</span>}
                     </p>
+                    {q.question_te ? (
+                      <p lang="te" className="mt-1 text-sm">
+                        <span className="font-medium">{q.question_te}</span>
+                        {q.options_te && (
+                          <span>
+                            {" "}
+                            {q.options_te.map((o, i) => (
+                              <span key={i} className={i === q.correct ? "font-semibold text-green-700" : "text-gray-500"}>
+                                {i > 0 && " · "}
+                                {o}
+                              </span>
+                            ))}
+                          </span>
+                        )}
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-xs text-amber-700">No Telugu yet</p>
+                    )}
                   </div>
                   <div className="flex items-center gap-2">
                     <form action={toggleQuestionAction}>

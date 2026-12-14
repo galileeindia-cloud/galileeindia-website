@@ -76,16 +76,44 @@ function readQuestion(formData: FormData) {
   const options = [0, 1, 2, 3].map((i) => String(formData.get(`option${i}`) ?? "").replace(/\s+/g, " ").trim());
   const correct = Number(formData.get("correct"));
   const reference = String(formData.get("reference") ?? "").trim().slice(0, 60) || null;
-  return checkQuestion({ category, question, options, correct, reference });
+  const question_te = tidy(formData.get("question_te"));
+  const options_te = [0, 1, 2, 3].map((i) => tidy(formData.get(`option_te${i}`)));
+  return checkQuestion({ category, question, options, correct, reference, question_te, options_te });
 }
 
-function checkQuestion(q: { category: unknown; question: string; options: string[]; correct: number; reference: string | null }) {
+const tidy = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim();
+
+function checkQuestion(q: {
+  category: unknown;
+  question: string;
+  options: string[];
+  correct: number;
+  reference: string | null;
+  question_te: string;
+  options_te: string[];
+}) {
   if (!isCategory(q.category)) return { problem: "Choose Bible or Christmas" } as const;
   if (q.question.length < 5 || q.question.length > 300) return { problem: "Write a question of 5 to 300 characters" } as const;
   if (q.options.some((o) => !o || o.length > 100)) return { problem: "Fill in all four answers (up to 100 characters each)" } as const;
   if (new Set(q.options.map((o) => o.toLowerCase())).size < 4) return { problem: "The four answers must all be different" } as const;
   if (![0, 1, 2, 3].includes(q.correct)) return { problem: "Mark the right answer" } as const;
-  return { row: { ...q, category: q.category } } as const;
+  // Telugu is optional, but if given it must be complete: the question and all four answers.
+  const anyTe = q.question_te || q.options_te.some(Boolean);
+  if (anyTe) {
+    if (!q.question_te || q.question_te.length > 400) return { problem: "Write the Telugu question too (or leave all Telugu boxes empty)" } as const;
+    if (q.options_te.some((o) => !o || o.length > 150)) return { problem: "Fill in all four Telugu answers (or leave all Telugu boxes empty)" } as const;
+  }
+  return {
+    row: {
+      category: q.category,
+      question: q.question,
+      options: q.options,
+      correct: q.correct,
+      reference: q.reference,
+      question_te: anyTe ? q.question_te : null,
+      options_te: anyTe ? q.options_te : null,
+    },
+  } as const;
 }
 
 export async function saveQuestionAction(formData: FormData) {
@@ -120,7 +148,8 @@ export async function deleteQuestionAction(formData: FormData) {
 
 /**
  * Bulk add, one question per line:
- * Category | Question | Right answer | Wrong 1 | Wrong 2 | Wrong 3 | Reference (optional)
+ * Category | Question | Right answer | Wrong 1 | Wrong 2 | Wrong 3 | Reference | Telugu question | Telugu right | Telugu wrong 1 | Telugu wrong 2 | Telugu wrong 3
+ * (reference and the Telugu parts are optional)
  */
 export async function importQuestionsAction(formData: FormData) {
   await requireSuperadmin();
@@ -138,6 +167,8 @@ export async function importQuestionsAction(formData: FormData) {
       options: parts.slice(2, 6),
       correct: 0,
       reference: parts[6] || null,
+      question_te: parts[7] ?? "",
+      options_te: [8, 9, 10, 11].map((i) => parts[i] ?? ""),
     });
     if ("problem" in checked) redirect(`${BANK}?${err(`Line ${n + 1}: ${checked.problem}. Nothing was added.`)}#import`);
     rows.push(checked.row);

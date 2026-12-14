@@ -200,6 +200,11 @@ export default function QuizPlayer({ code }: { code: string }) {
           <Card>
             <p className="text-xs font-bold uppercase tracking-widest text-amber-200">{QUIZ_CATEGORY_LABELS[state.question.category]}</p>
             <h1 className="mt-1 text-xl font-bold leading-snug sm:text-2xl">{state.question.text}</h1>
+            {state.question.textTe && (
+              <p lang="te" className="mt-1 text-lg font-semibold leading-snug text-white/90 sm:text-xl">
+                {state.question.textTe}
+              </p>
+            )}
             {state.phase === "question" && state.endsAt !== null && (
               <div className="mt-4">
                 <TimerBar endsAt={state.endsAt} seconds={state.seconds} now={now} />
@@ -215,6 +220,7 @@ export default function QuizPlayer({ code }: { code: string }) {
               {!me.answer?.correct && state.correct !== null && (
                 <p className="mt-1 text-white/90">
                   The answer: <b>{state.question.options[state.correct]}</b>
+                  {state.question.optionsTe && <b lang="te"> / {state.question.optionsTe[state.correct]}</b>}
                 </p>
               )}
               {state.reference && <p className="mt-1 text-sm text-amber-200">{state.reference}</p>}
@@ -236,6 +242,7 @@ export default function QuizPlayer({ code }: { code: string }) {
                   key={i}
                   index={i}
                   text={text}
+                  textTe={state.question!.optionsTe?.[i]}
                   state={look}
                   onClick={state.phase === "question" ? () => answer(i) : undefined}
                   disabled={myChoice !== null || timeUp}

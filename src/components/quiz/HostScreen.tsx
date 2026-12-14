@@ -162,6 +162,11 @@ export default function HostScreen({ id, qrSvg, joinUrl }: { id: string; qrSvg: 
               <span>{QUIZ_CATEGORY_LABELS[state.question.category]}</span>
             </div>
             <h1 className="mt-2 text-3xl font-extrabold leading-tight sm:text-5xl">{state.question.text}</h1>
+            {state.question.textTe && (
+              <p lang="te" className="mt-2 text-2xl font-bold leading-snug text-white/90 sm:text-4xl">
+                {state.question.textTe}
+              </p>
+            )}
             {state.phase === "ready" && (
               <p className="mt-4 text-2xl text-white/80">
                 Starting in {Math.max(1, Math.ceil(((state.startsAt ?? now) - now) / 1000))}…
@@ -181,6 +186,7 @@ export default function HostScreen({ id, qrSvg, joinUrl }: { id: string; qrSvg: 
                   key={i}
                   index={i}
                   text={text}
+                  textTe={state.question!.optionsTe?.[i]}
                   big
                   state={state.phase === "reveal" ? (i === state.correct ? "right" : "dim") : "plain"}
                   count={state.distribution?.[i]}

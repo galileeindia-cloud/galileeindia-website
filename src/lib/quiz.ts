@@ -24,6 +24,9 @@ export interface GameQuestion {
   correct: number;
   category: QuizCategory;
   reference: string | null;
+  /** Telugu, in the same option order as `options`. Absent in games made before Telugu was added. */
+  question_te?: string | null;
+  options_te?: string[] | null;
 }
 
 export interface GameRow {
@@ -201,7 +204,15 @@ export async function quizState(
     playerCount: players.length,
     answeredCount: current.length,
     players: (viewer === "host" ? players : players.slice(-30)).map((p) => p.name),
-    question: showQuestion ? { text: q.question, options: q.options, category: q.category } : null,
+    question: showQuestion
+      ? {
+          text: q.question,
+          textTe: q.question_te ?? null,
+          options: q.options,
+          optionsTe: q.options_te?.length === 4 ? q.options_te : null,
+          category: q.category,
+        }
+      : null,
     correct: revealed && q && phase === "reveal" ? q.correct : null,
     reference: revealed && q && phase === "reveal" ? q.reference : null,
     distribution:
@@ -298,7 +309,8 @@ export async function createGame(input: {
   seconds: number;
   hostUuid: string;
 }) {
-  let query = supabaseAdmin.from("quiz_questions").select("question, options, correct, category, reference").eq("active", true);
+  let query = supabaseAdmin.from("quiz_questions").select("question, options, correct, category, reference, question_te, options_te")
+    .eq("active", true);
   if (input.category !== "MIXED") query = query.eq("category", input.category);
   const { data, error } = await query;
   if (error) throw error;
@@ -309,7 +321,12 @@ export async function createGame(input: {
     .slice(0, input.count)
     .map((q) => {
       const order = shuffle([0, 1, 2, 3]);
-      return { ...q, options: order.map((i) => q.options[i]), correct: order.indexOf(q.correct) };
+      return {
+        ...q,
+        options: order.map((i) => q.options[i]),
+        options_te: q.options_te?.length === 4 ? order.map((i) => q.options_te![i]) : null,
+        correct: order.indexOf(q.correct),
+      };
     });
 
   for (let attempt = 0; attempt < 8; attempt++) {

@@ -24,6 +24,7 @@ export function useClock(ms = 200) {
 export function OptionTile({
   index,
   text,
+  textTe,
   big = false,
   state = "plain",
   count,
@@ -33,6 +34,8 @@ export function OptionTile({
 }: {
   index: number;
   text: string;
+  /** Telugu, shown under the English. */
+  textTe?: string | null;
   big?: boolean;
   /** plain, picked (my locked-in answer), right, wrong (revealed), dim */
   state?: "plain" | "picked" | "right" | "wrong" | "dim";
@@ -49,7 +52,10 @@ export function OptionTile({
       >
         {OPTION_LETTERS[index]}
       </span>
-      <span className={`flex-1 text-left font-bold leading-snug ${big ? "text-3xl" : "text-lg"}`}>{text}</span>
+      <span className="flex-1 text-left leading-snug">
+        <span className={`block font-bold ${big ? "text-3xl" : "text-lg"}`}>{text}</span>
+        {textTe && <span lang="te" className={`mt-0.5 block font-semibold opacity-90 ${big ? "text-2xl" : "text-base"}`}>{textTe}</span>}
+      </span>
       {state === "right" && <Check className="shrink-0" size={big ? 40 : 28} strokeWidth={3} />}
       {state === "wrong" && <X className="shrink-0" size={big ? 40 : 28} strokeWidth={3} />}
       {count !== undefined && (

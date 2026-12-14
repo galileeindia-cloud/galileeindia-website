@@ -34,7 +34,8 @@ export interface QuizState {
   answeredCount: number;
   /** Names of joined players: all of them for the host, the latest few for players. */
   players: string[];
-  question: { text: string; options: string[]; category: QuizCategory } | null;
+  /** Telugu versions are null when the question has none. */
+  question: { text: string; textTe: string | null; options: string[]; optionsTe: string[] | null; category: QuizCategory } | null;
   /** Only once the answer is revealed. */
   correct: number | null;
   reference: string | null;
