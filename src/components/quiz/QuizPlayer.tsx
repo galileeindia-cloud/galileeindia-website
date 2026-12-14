@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Loader2, PartyPopper, Trophy } from "lucide-react";
-import { QUIZ_CATEGORY_LABELS, type QuizState } from "@/lib/quizTypes";
+import { categoryLabel, type QuizState } from "@/lib/quizTypes";
 import { Card, formatSeconds, Leaderboard, OptionTile, TimerBar, useClock } from "./QuizBits";
 
 interface Saved {
@@ -200,7 +200,7 @@ export default function QuizPlayer({ code }: { code: string }) {
       {(state.phase === "question" || state.phase === "reveal") && state.question && (
         <>
           <Card>
-            <p className="text-xs font-bold uppercase tracking-widest text-amber-200">{QUIZ_CATEGORY_LABELS[state.question.category]}</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-amber-200">{categoryLabel(state.question.category)}</p>
             <h1 className="mt-1 text-xl font-bold leading-snug sm:text-2xl">{state.question.text}</h1>
             {state.question.textTe && (
               <p lang="te" className="mt-1 text-lg font-semibold leading-snug text-white/90 sm:text-xl">

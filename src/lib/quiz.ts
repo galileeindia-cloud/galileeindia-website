@@ -323,14 +323,15 @@ function shuffle<T>(items: T[]) {
 
 export async function createGame(input: {
   title: string;
-  category: QuizCategory | "MIXED";
+  /** A category name, or null for questions from every category. */
+  category: QuizCategory | null;
   count: number;
   seconds: number;
   hostUuid: string;
 }) {
   let query = supabaseAdmin.from("quiz_questions").select("question, options, correct, category, reference, question_te, options_te")
     .eq("active", true);
-  if (input.category !== "MIXED") query = query.eq("category", input.category);
+  if (input.category) query = query.eq("category", input.category);
   const { data, error } = await query;
   if (error) throw error;
   const bank = (data ?? []) as GameQuestion[];

@@ -1,7 +1,14 @@
 // Shapes shared by the quiz server code and the player / host screens.
 
-export type QuizCategory = "BIBLE" | "CHRISTMAS";
-export const QUIZ_CATEGORY_LABELS: Record<QuizCategory, string> = { BIBLE: "Bible", CHRISTMAS: "Christmas" };
+/** Any name an admin gives a group of questions, e.g. "Christmas", "Psalms", "Youth". */
+export type QuizCategory = string;
+
+/** Older games stored "BIBLE" / "CHRISTMAS"; newer ones store the name as typed. */
+export function categoryLabel(category: string) {
+  return category === "BIBLE" ? "Bible" : category === "CHRISTMAS" ? "Christmas" : category;
+}
+
+export const CATEGORY_MAX = 40;
 
 export const OPTION_LETTERS = ["A", "B", "C", "D"] as const;
 

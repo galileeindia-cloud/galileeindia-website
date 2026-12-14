@@ -3,6 +3,7 @@ import { BookOpen, MonitorPlay, Play, Trash2 } from "lucide-react";
 import { requireSuperadmin } from "@/lib/adminAuth";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { listGames } from "@/lib/quiz";
+import { categoryLabel } from "@/lib/quizTypes";
 import { adminInput, adminLabel } from "@/components/admin/MemberFields";
 import ConfirmButton from "@/components/admin/ConfirmButton";
 import { createGameAction, deleteGameAction, finishGameAction } from "../../games-actions";
@@ -22,8 +23,10 @@ export default async function AdminGamesPage({ searchParams }: PageProps<"/admin
     listGames(),
     supabaseAdmin.from("quiz_questions").select("category").eq("active", true),
   ]);
-  const counts = { CHRISTMAS: 0, BIBLE: 0 };
-  for (const q of bank.data ?? []) counts[q.category as keyof typeof counts] += 1;
+  const counts = new Map<string, number>();
+  for (const q of bank.data ?? []) counts.set(q.category, (counts.get(q.category) ?? 0) + 1);
+  const categories = [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  const totalActive = bank.data?.length ?? 0;
 
   return (
     <div className="space-y-6">
@@ -49,10 +52,13 @@ export default async function AdminGamesPage({ searchParams }: PageProps<"/admin
           </div>
           <div>
             <label htmlFor="category" className={adminLabel}>Questions</label>
-            <select id="category" name="category" defaultValue="CHRISTMAS" className={adminInput}>
-              <option value="CHRISTMAS">Christmas ({counts.CHRISTMAS})</option>
-              <option value="BIBLE">Bible ({counts.BIBLE})</option>
-              <option value="MIXED">Mixed ({counts.CHRISTMAS + counts.BIBLE})</option>
+            <select id="category" name="category" defaultValue={categories[0]?.[0] ?? "__all__"} className={adminInput}>
+              {categories.map(([name, n]) => (
+                <option key={name} value={name}>
+                  {categoryLabel(name)} ({n})
+                </option>
+              ))}
+              <option value="__all__">All categories ({totalActive})</option>
             </select>
           </div>
           <div>

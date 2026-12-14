@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, Download, FileSpreadsheet, Pencil, Trash2, Upload } from "lucide-react";
 import { requireSuperadmin } from "@/lib/adminAuth";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { OPTION_LETTERS, QUIZ_CATEGORY_LABELS, type QuizCategory } from "@/lib/quizTypes";
+import { CATEGORY_MAX, OPTION_LETTERS, categoryLabel, type QuizCategory } from "@/lib/quizTypes";
 import { adminInput, adminLabel } from "@/components/admin/MemberFields";
 import ConfirmButton from "@/components/admin/ConfirmButton";
 import {
@@ -37,8 +37,9 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
     .order("created_at");
   const questions = (data ?? []) as Question[];
   const editing = questions.find((q) => q.id === params.edit);
+  const categories = [...new Set(questions.map((q) => q.category))].sort((a, b) => a.localeCompare(b));
   const blank: Omit<Question, "id" | "active"> = {
-    category: "CHRISTMAS",
+    category: "",
     question: "",
     options: ["", "", "", ""],
     correct: 0,
@@ -83,10 +84,21 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
         <div className="grid gap-4 sm:grid-cols-[1fr_3fr]">
           <div>
             <label htmlFor="category" className={adminLabel}>Category</label>
-            <select id="category" name="category" defaultValue={form.category} className={adminInput}>
-              <option value="CHRISTMAS">Christmas</option>
-              <option value="BIBLE">Bible</option>
-            </select>
+            <input
+              id="category"
+              name="category"
+              list="category-names"
+              required
+              maxLength={CATEGORY_MAX}
+              placeholder="e.g. Christmas"
+              defaultValue={form.category}
+              className={adminInput}
+            />
+            <datalist id="category-names">
+              {categories.map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
           </div>
           <div>
             <label htmlFor="question" className={adminLabel}>Question</label>
@@ -161,8 +173,9 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
             Download the <b>template</b> (to add new questions) or <b>export</b> the current questions (to edit them).
           </li>
           <li>
-            Fill it in with Excel or Google Sheets, one question per row, <b>right answer first</b>. Category is{" "}
-            <code>Christmas</code> or <code>Bible</code>. Reference and the Telugu columns are optional. Active is{" "}
+            Fill it in with Excel or Google Sheets, one question per row, <b>right answer first</b>. Category is any
+            name you choose (e.g. Christmas, Psalms, Youth); games are made from one category or all of them. Reference
+            and the Telugu columns are optional. Active is{" "}
             <code>yes</code> or <code>no</code>.
           </li>
           <li>
@@ -222,7 +235,7 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
             <br />
             <code className="text-xs">… | Reference | Telugu question | Telugu right | Telugu wrong 1 | Telugu wrong 2 | Telugu wrong 3</code>
             <br />
-            Category is <code>Christmas</code> or <code>Bible</code>; the reference and Telugu are optional. Leave the reference
+            Category is any name you choose; the reference and Telugu are optional. Leave the reference
             empty (<code>| |</code>) if you add Telugu without one.
           </p>
           <textarea
@@ -237,12 +250,12 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
         </form>
       </details>
 
-      {(["CHRISTMAS", "BIBLE"] as const).map((cat) => {
+      {categories.map((cat) => {
         const list = questions.filter((q) => q.category === cat);
         return (
           <section key={cat} className="rounded-2xl border border-gray-200 bg-white shadow-sm">
             <h2 className="border-b border-gray-100 px-4 py-3 font-bold text-blue-900 sm:px-6">
-              {QUIZ_CATEGORY_LABELS[cat]} ({list.length})
+              {categoryLabel(cat)} ({list.length})
             </h2>
             <ul className="divide-y divide-gray-100">
               {list.map((q) => (

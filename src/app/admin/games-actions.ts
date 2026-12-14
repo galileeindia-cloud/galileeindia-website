@@ -5,22 +5,39 @@ import { revalidatePath } from "next/cache";
 import { getAdmin, requireSuperadmin } from "@/lib/adminAuth";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { advanceGame, closeQuestion, createGame, deleteGame, finishGame, QuizError } from "@/lib/quiz";
-import type { QuizCategory } from "@/lib/quizTypes";
+import { CATEGORY_MAX } from "@/lib/quizTypes";
 import { parseCsv } from "@/lib/csv";
 import { QUESTION_CSV_COLUMNS } from "@/lib/quizCsv";
 
 const err = (message: string) => `error=${encodeURIComponent(message)}`;
-const isCategory = (v: unknown): v is QuizCategory => v === "BIBLE" || v === "CHRISTMAS";
+const ALL_CATEGORIES = "__all__";
+
+/** Category names already in the bank, so "psalms" and "Psalms" end up as one category. */
+async function knownCategories() {
+  const { data } = await supabaseAdmin.from("quiz_questions").select("category");
+  return [...new Set((data ?? []).map((q) => String(q.category)))];
+}
+
+/** Tidy a typed category and reuse the spelling of an existing one if it matches. */
+function canonicalCategory(raw: unknown, known: string[]) {
+  const name = String(raw ?? "").replace(/\s+/g, " ").trim();
+  if (!name) return "";
+  const match = known.find((k) => k.toLowerCase() === name.toLowerCase());
+  if (match) return match;
+  known.push(name);
+  return name;
+}
 
 // ---------- games ----------
 
 export async function createGameAction(formData: FormData) {
   const admin = await requireSuperadmin();
   const title = String(formData.get("title") ?? "").trim().slice(0, 60) || "Christmas Bible Quiz";
-  const category = String(formData.get("category"));
+  const picked = String(formData.get("category") ?? "");
   const count = Number(formData.get("count"));
   const seconds = Number(formData.get("seconds"));
-  if (!(isCategory(category) || category === "MIXED")) redirect(`/admin/games?${err("Choose the questions to use")}`);
+  const category = picked === ALL_CATEGORIES ? null : (await knownCategories()).find((c) => c === picked);
+  if (category === undefined) redirect(`/admin/games?${err("Choose the questions to use")}`);
   if (!Number.isInteger(count) || count < 1 || count > 30) redirect(`/admin/games?${err("Choose 1 to 30 questions")}`);
   if (![10, 15, 20, 30].includes(seconds)) redirect(`/admin/games?${err("Choose the time per question")}`);
 
@@ -72,8 +89,8 @@ export async function endGameAction(id: string) {
 
 const BANK = "/admin/games/questions";
 
-function readQuestion(formData: FormData) {
-  const category = formData.get("category");
+async function readQuestion(formData: FormData) {
+  const category = canonicalCategory(formData.get("category"), await knownCategories());
   const question = String(formData.get("question") ?? "").replace(/\s+/g, " ").trim();
   const options = [0, 1, 2, 3].map((i) => String(formData.get(`option${i}`) ?? "").replace(/\s+/g, " ").trim());
   const correct = Number(formData.get("correct"));
@@ -86,7 +103,7 @@ function readQuestion(formData: FormData) {
 const tidy = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim();
 
 function checkQuestion(q: {
-  category: unknown;
+  category: string;
   question: string;
   options: string[];
   correct: number;
@@ -94,7 +111,8 @@ function checkQuestion(q: {
   question_te: string;
   options_te: string[];
 }) {
-  if (!isCategory(q.category)) return { problem: "Choose Bible or Christmas" } as const;
+  if (!q.category || q.category.length > CATEGORY_MAX)
+    return { problem: `Give the question a category (up to ${CATEGORY_MAX} characters)` } as const;
   if (q.question.length < 5 || q.question.length > 300) return { problem: "Write a question of 5 to 300 characters" } as const;
   if (q.options.some((o) => !o || o.length > 100)) return { problem: "Fill in all four answers (up to 100 characters each)" } as const;
   if (new Set(q.options.map((o) => o.toLowerCase())).size < 4) return { problem: "The four answers must all be different" } as const;
@@ -121,7 +139,7 @@ function checkQuestion(q: {
 export async function saveQuestionAction(formData: FormData) {
   await requireSuperadmin();
   const id = String(formData.get("id") ?? "");
-  const checked = readQuestion(formData);
+  const checked = await readQuestion(formData);
   const back = id ? `${BANK}?edit=${id}&` : `${BANK}?`;
   if ("problem" in checked) redirect(`${back}${err(checked.problem!)}#editor`);
   const { error } = id
@@ -160,11 +178,11 @@ export async function importQuestionsAction(formData: FormData) {
     .map((l) => l.trim())
     .filter(Boolean);
   const rows = [];
+  const known = await knownCategories();
   for (const [n, line] of lines.entries()) {
     const parts = line.split("|").map((p) => p.replace(/\s+/g, " ").trim());
-    const cat = (parts[0] ?? "").toUpperCase();
     const checked = checkQuestion({
-      category: cat === "XMAS" ? "CHRISTMAS" : cat,
+      category: canonicalCategory(parts[0], known),
       question: parts[1] ?? "",
       options: parts.slice(2, 6),
       correct: 0,
@@ -216,13 +234,13 @@ export async function importCsvAction(formData: FormData) {
   const problems: string[] = [];
   const seen = new Set<string>();
   const parsed = [];
+  const known = await knownCategories();
   for (const [n, r] of rows.slice(1).entries()) {
     const line = n + 2; // as numbered in a spreadsheet (row 1 = column names)
     const get = (c: (typeof QUESTION_CSV_COLUMNS)[number]) => (col[c] >= 0 ? tidy(r[col[c]]) : "");
-    const cat = get("category").toUpperCase();
     const activeText = get("active").toLowerCase();
     const checked = checkQuestion({
-      category: cat === "XMAS" ? "CHRISTMAS" : cat,
+      category: canonicalCategory(get("category"), known),
       question: get("question"),
       options: [get("right_answer"), get("wrong_answer_1"), get("wrong_answer_2"), get("wrong_answer_3")],
       correct: 0,

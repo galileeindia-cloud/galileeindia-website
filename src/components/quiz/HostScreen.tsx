@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { ArrowLeft, Expand, Loader2, Users } from "lucide-react";
-import { QUIZ_CATEGORY_LABELS, type QuizState } from "@/lib/quizTypes";
+import { categoryLabel, type QuizState } from "@/lib/quizTypes";
 import { advanceAction, closeQuestionAction, endGameAction } from "@/app/admin/games-actions";
 import { Card, formatSeconds, Leaderboard, OptionTile, TimerBar, useClock } from "./QuizBits";
 
@@ -159,7 +159,7 @@ export default function HostScreen({ id, qrSvg, joinUrl }: { id: string; qrSvg: 
               <span>
                 Question {state.index + 1} of {state.total}
               </span>
-              <span>{QUIZ_CATEGORY_LABELS[state.question.category]}</span>
+              <span>{categoryLabel(state.question.category)}</span>
             </div>
             <h1 className="mt-2 text-3xl font-extrabold leading-tight sm:text-5xl">{state.question.text}</h1>
             {state.question.textTe && (

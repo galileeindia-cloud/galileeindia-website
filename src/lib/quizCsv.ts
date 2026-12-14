@@ -55,7 +55,7 @@ export interface BankQuestion {
 export function questionToCsvRow(q: BankQuestion): string[] {
   const order = [q.correct, ...[0, 1, 2, 3].filter((i) => i !== q.correct)];
   return [
-    q.category === "BIBLE" ? "Bible" : "Christmas",
+    q.category,
     q.question,
     ...order.map((i) => q.options[i]),
     q.reference ?? "",
