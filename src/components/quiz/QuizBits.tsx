@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Check, Crown, X } from "lucide-react";
-import { OPTION_LETTERS, type LeaderRow } from "@/lib/quizTypes";
+import { OPTION_LETTERS, type LeaderRow, type ReviewItem } from "@/lib/quizTypes";
 
 export const OPTION_STYLES = [
   "bg-rose-600 border-rose-400",
@@ -106,7 +106,7 @@ export function Leaderboard({ rows, highlight, big = false }: { rows: LeaderRow[
             r.name === highlight ? "bg-amber-300 text-emerald-950" : i < 3 ? "bg-white/20" : "bg-white/10"
           } ${big ? "text-2xl py-3" : ""}`}
         >
-          <span className="w-8 text-center font-extrabold">{i === 0 ? <Crown className="mx-auto text-amber-300" size={big ? 30 : 22} /> : i + 1}</span>
+          <span className="w-8 text-center font-extrabold">{i === 0 ? <Crown className={`mx-auto ${r.name === highlight ? "text-emerald-900" : "text-amber-300"}`} size={big ? 30 : 22} /> : i + 1}</span>
           <span className="flex-1 truncate font-semibold">{r.name}</span>
           <span className="text-sm tabular-nums opacity-80">{formatSeconds(r.seconds)}</span>
           <span className="w-16 text-right font-extrabold tabular-nums">
@@ -124,6 +124,56 @@ export function formatSeconds(total: number) {
   if (s < 60) return `${s.toFixed(1)}s`;
   const m = Math.floor(s / 60);
   return `${m}:${(s - m * 60).toFixed(1).padStart(4, "0")}`;
+}
+
+/** The answer key shown at the end: each question with the right answer (and, for a player, theirs). */
+export function ReviewList({ items, big = false }: { items: ReviewItem[]; big?: boolean }) {
+  return (
+    <ol className="space-y-3">
+      {items.map((r, i) => {
+        const mark = r.mine === undefined ? null : r.mine?.correct ? "right" : "wrong";
+        return (
+          <li key={i} className={`rounded-xl bg-white/10 p-3 ${big ? "text-xl" : "text-sm"}`}>
+            <div className="flex items-start gap-2">
+              <span className="font-bold text-amber-200">{i + 1}.</span>
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">{r.text}</p>
+                {r.textTe && <p lang="te" className="text-white/80">{r.textTe}</p>}
+                <p className="mt-1">
+                  <span className="text-white/70">Answer: </span>
+                  <b className="text-emerald-300">
+                    {r.right}
+                    {r.rightTe && <span lang="te"> / {r.rightTe}</span>}
+                  </b>
+                  {r.reference && <span className="text-amber-200"> · {r.reference}</span>}
+                </p>
+                {r.mine !== undefined && (
+                  <p className="mt-0.5">
+                    <span className="text-white/70">You: </span>
+                    {r.mine ? (
+                      <b className={r.mine.correct ? "text-emerald-300" : "text-rose-300"}>
+                        {r.mine.answer}
+                        {r.mine.answerTe && <span lang="te"> / {r.mine.answerTe}</span>}
+                      </b>
+                    ) : (
+                      <span className="text-white/60">no answer</span>
+                    )}
+                  </p>
+                )}
+                {r.rightCount !== undefined && (
+                  <p className="mt-0.5 text-white/70">
+                    {r.rightCount} of {r.answered} answered correctly
+                  </p>
+                )}
+              </div>
+              {mark === "right" && <Check className="shrink-0 text-emerald-300" size={big ? 28 : 20} strokeWidth={3} />}
+              {mark === "wrong" && <X className="shrink-0 text-rose-300" size={big ? 28 : 20} strokeWidth={3} />}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
 }
 
 export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {

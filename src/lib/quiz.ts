@@ -1,7 +1,7 @@
 import "server-only";
 import { randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { supabaseAdmin } from "./supabaseAdmin";
-import type { LeaderRow, QuizCategory, QuizPhase, QuizState } from "./quizTypes";
+import type { LeaderRow, QuizCategory, QuizPhase, QuizState, ReviewItem } from "./quizTypes";
 
 /**
  * The live quiz at galileeindia.com/games.
@@ -188,7 +188,7 @@ export async function quizState(
   const { startsAt, endsAt } = timing(game);
   const q = game.current_index >= 0 ? game.questions[game.current_index] : undefined;
   const current = answers.filter((a) => a.question_index === game.current_index);
-  const revealed = phase === "reveal" || phase === "finished";
+  const finished = phase === "finished";
   const showQuestion = !!q && (phase === "question" || phase === "reveal" || (viewer === "host" && phase === "ready"));
   const ranked = standings(snapshot, now);
   const toRow = (p: (typeof ranked)[number]): LeaderRow => ({ name: p.name, score: p.score, correct: p.correct, seconds: p.ms / 1000 });
@@ -200,14 +200,38 @@ export async function quizState(
       const mine = current.find((a) => a.player_id === viewer.playerId);
       me = {
         name: ranked[rank].name,
-        score: ranked[rank].score,
-        seconds: ranked[rank].ms / 1000,
-        rank: rank + 1,
-        answer: mine
-          ? { choice: mine.choice, correct: revealed ? mine.correct : null, points: revealed ? mine.points : null }
-          : null,
+        score: finished ? ranked[rank].score : null,
+        seconds: finished ? ranked[rank].ms / 1000 : null,
+        rank: finished ? rank + 1 : null,
+        choice: mine?.choice ?? null,
       };
     }
+  }
+
+  // The answer key, once the game is over: every question that was played.
+  let review: ReviewItem[] | null = null;
+  if (finished && game.current_index >= 0) {
+    const playerId = viewer === "host" ? null : viewer.playerId;
+    review = game.questions.slice(0, game.current_index + 1).map((gq, i) => {
+      const here = answers.filter((a) => a.question_index === i);
+      const item: ReviewItem = {
+        text: gq.question,
+        textTe: gq.question_te ?? null,
+        right: gq.options[gq.correct],
+        rightTe: gq.options_te?.[gq.correct] ?? null,
+        reference: gq.reference,
+      };
+      if (viewer === "host") {
+        item.rightCount = here.filter((a) => a.correct).length;
+        item.answered = here.length;
+      } else {
+        const mine = here.find((a) => a.player_id === playerId);
+        item.mine = mine
+          ? { answer: gq.options[mine.choice], answerTe: gq.options_te?.[mine.choice] ?? null, correct: mine.correct }
+          : null;
+      }
+      return item;
+    });
   }
 
   return {
@@ -232,11 +256,8 @@ export async function quizState(
           category: q.category,
         }
       : null,
-    correct: revealed && q && phase === "reveal" ? q.correct : null,
-    reference: revealed && q && phase === "reveal" ? q.reference : null,
-    distribution:
-      phase === "reveal" && q ? [0, 1, 2, 3].map((i) => current.filter((a) => a.choice === i).length) : null,
-    leaderboard: revealed ? ranked.slice(0, viewer === "host" && phase === "finished" ? 50 : 10).map(toRow) : null,
+    leaderboard: finished ? ranked.slice(0, viewer === "host" ? 50 : 10).map(toRow) : null,
+    review,
     me,
   };
 }

@@ -46,19 +46,33 @@ export interface QuizState {
   players: string[];
   /** Telugu versions are null when the question has none. */
   question: { text: string; textTe: string | null; options: string[]; optionsTe: string[] | null; category: QuizCategory } | null;
-  /** Only once the answer is revealed. */
-  correct: number | null;
-  reference: string | null;
-  /** How many picked each option, only once revealed. */
-  distribution: number[] | null;
-  /** Shown at reveal and at the end. */
+  /**
+   * Results are kept back until the game is finished: during the game nobody
+   * (players or the projector) learns whether an answer was right.
+   */
   leaderboard: LeaderRow[] | null;
+  /** Each question played, with its right answer; only when finished. */
+  review: ReviewItem[] | null;
   me: {
     name: string;
-    score: number;
-    seconds: number;
-    rank: number;
-    /** This player's answer to the current question, if any. Correctness only once revealed. */
-    answer: { choice: number; correct: boolean | null; points: number | null } | null;
+    /** Score, time and place: only when finished. */
+    score: number | null;
+    seconds: number | null;
+    rank: number | null;
+    /** The option this player picked for the current question, if any. */
+    choice: number | null;
   } | null;
+}
+
+export interface ReviewItem {
+  text: string;
+  textTe: string | null;
+  right: string;
+  rightTe: string | null;
+  reference: string | null;
+  /** For a player: what they answered (null if they didn't). */
+  mine?: { answer: string; answerTe: string | null; correct: boolean } | null;
+  /** For the host: how many got it right, of how many answered. */
+  rightCount?: number;
+  answered?: number;
 }

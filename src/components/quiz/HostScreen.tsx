@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { ArrowLeft, Expand, Loader2, Users } from "lucide-react";
 import { categoryLabel, type QuizState } from "@/lib/quizTypes";
 import { advanceAction, closeQuestionAction, endGameAction } from "@/app/admin/games-actions";
-import { Card, formatSeconds, Leaderboard, OptionTile, TimerBar, useClock } from "./QuizBits";
+import { Card, formatSeconds, Leaderboard, OptionTile, ReviewList, TimerBar, useClock } from "./QuizBits";
 
 const JOIN_AT = "galileeindia.com/games";
 
@@ -188,9 +188,6 @@ export default function HostScreen({ id, qrSvg, joinUrl }: { id: string; qrSvg: 
                   text={text}
                   textTe={state.question!.optionsTe?.[i]}
                   big
-                  state={state.phase === "reveal" ? (i === state.correct ? "right" : "dim") : "plain"}
-                  count={state.distribution?.[i]}
-                  total={state.phase === "reveal" ? state.answeredCount : undefined}
                 />
               ))}
             </div>
@@ -198,8 +195,8 @@ export default function HostScreen({ id, qrSvg, joinUrl }: { id: string; qrSvg: 
 
           <div className="flex flex-wrap items-center justify-between gap-4">
             <p className="text-2xl font-semibold">
+              {state.phase === "reveal" && <span className="mr-3 text-amber-200">Time&rsquo;s up!</span>}
               {state.answeredCount} of {state.playerCount} answered
-              {state.phase === "reveal" && state.reference && <span className="ml-4 text-amber-200">{state.reference}</span>}
             </p>
             {state.phase === "question" && (
               <button
@@ -223,12 +220,6 @@ export default function HostScreen({ id, qrSvg, joinUrl }: { id: string; qrSvg: 
             )}
           </div>
 
-          {state.phase === "reveal" && state.leaderboard && (
-            <Card>
-              <p className="mb-3 text-xl font-bold text-amber-200">Top 5</p>
-              <Leaderboard rows={state.leaderboard.slice(0, 5)} big />
-            </Card>
-          )}
         </div>
       )}
 
@@ -263,6 +254,12 @@ export default function HostScreen({ id, qrSvg, joinUrl }: { id: string; qrSvg: 
           <Card className="max-w-4xl">
             <Leaderboard rows={state.leaderboard ?? []} />
           </Card>
+          {state.review && (
+            <Card className="max-w-4xl">
+              <h2 className="mb-3 text-2xl font-bold text-amber-200">Answers</h2>
+              <ReviewList items={state.review} big />
+            </Card>
+          )}
         </div>
       )}
     </div>

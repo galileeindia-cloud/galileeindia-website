@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Loader2, PartyPopper, Trophy } from "lucide-react";
 import { categoryLabel, type QuizState } from "@/lib/quizTypes";
-import { Card, formatSeconds, Leaderboard, OptionTile, TimerBar, useClock } from "./QuizBits";
+import { Card, formatSeconds, Leaderboard, OptionTile, ReviewList, TimerBar, useClock } from "./QuizBits";
 
 interface Saved {
   playerId: string;
@@ -136,7 +136,7 @@ export default function QuizPlayer({ code }: { code: string }) {
   }
 
   const me = state.me;
-  const myChoice = me.answer?.choice ?? (picked?.index === state.index ? picked.choice : null);
+  const myChoice = me.choice ?? (picked?.index === state.index ? picked.choice : null);
   const timeUp = state.endsAt !== null && now >= state.endsAt;
 
   async function answer(choice: number) {
@@ -164,9 +164,11 @@ export default function QuizPlayer({ code }: { code: string }) {
             Question {state.index + 1} of {state.total}
           </span>
         )}
-        <span className="text-amber-200">
-          {me.score} {me.score === 1 ? "pt" : "pts"}
-        </span>
+        {me.score !== null && (
+          <span className="text-amber-200">
+            {me.score} {me.score === 1 ? "pt" : "pts"}
+          </span>
+        )}
       </div>
 
       {state.phase === "lobby" && (
@@ -216,19 +218,8 @@ export default function QuizPlayer({ code }: { code: string }) {
 
           {state.phase === "reveal" && (
             <Card className="text-center">
-              <p className="text-3xl font-extrabold">
-                {me.answer?.correct ? "Correct! +1" : me.answer ? "Not this time" : "No answer"}
-              </p>
-              {!me.answer?.correct && state.correct !== null && (
-                <p className="mt-1 text-white/90">
-                  The answer: <b>{state.question.options[state.correct]}</b>
-                  {state.question.optionsTe && <b lang="te"> / {state.question.optionsTe[state.correct]}</b>}
-                </p>
-              )}
-              {state.reference && <p className="mt-1 text-sm text-amber-200">{state.reference}</p>}
-              <p className="mt-3 text-white/90">
-                You&rsquo;re <b>{ordinal(me.rank)}</b> of {state.playerCount} with <b>{me.score}</b> {me.score === 1 ? "point" : "points"}
-              </p>
+              <p className="text-2xl font-extrabold">{myChoice !== null ? "Answer saved" : "Time's up — no answer"}</p>
+              <p className="mt-2 text-white/80">You&rsquo;ll see your score and the right answers at the end.</p>
               <p className="mt-2 text-sm text-white/70">Waiting for the next question…</p>
             </Card>
           )}
@@ -236,8 +227,8 @@ export default function QuizPlayer({ code }: { code: string }) {
           <div className="grid gap-3">
             {state.question.options.map((text, i) => {
               let look: "plain" | "picked" | "right" | "wrong" | "dim" = "plain";
-              if (state.phase === "reveal") look = i === state.correct ? "right" : i === myChoice ? "wrong" : "dim";
-              else if (myChoice !== null) look = i === myChoice ? "picked" : "dim";
+              if (myChoice !== null) look = i === myChoice ? "picked" : "dim";
+              else if (timeUp || state.phase === "reveal") look = "dim";
               else if (timeUp) look = "dim";
               return (
                 <OptionTile
@@ -263,20 +254,28 @@ export default function QuizPlayer({ code }: { code: string }) {
         </>
       )}
 
-      {state.phase === "finished" && (
-        <Card>
-          <div className="text-center">
-            <Trophy className="mx-auto text-amber-300" size={48} />
-            <h1 className="mt-2 text-3xl font-extrabold">{me.rank <= 3 ? "Well done!" : "Thanks for playing!"}</h1>
-            <p className="mt-1 text-white/90">
-              You finished <b>{ordinal(me.rank)}</b> of {state.playerCount} with <b>{me.score}</b>{" "}
-              {me.score === 1 ? "point" : "points"} in {formatSeconds(me.seconds)}
-            </p>
-          </div>
-          <div className="mt-5">
-            <Leaderboard rows={state.leaderboard ?? []} highlight={me.name} />
-          </div>
-        </Card>
+      {state.phase === "finished" && me.rank !== null && (
+        <>
+          <Card>
+            <div className="text-center">
+              <Trophy className="mx-auto text-amber-300" size={48} />
+              <h1 className="mt-2 text-3xl font-extrabold">{me.rank <= 3 ? "Well done!" : "Thanks for playing!"}</h1>
+              <p className="mt-1 text-white/90">
+                You finished <b>{ordinal(me.rank)}</b> of {state.playerCount} with <b>{me.score}</b>{" "}
+                {me.score === 1 ? "point" : "points"} in {formatSeconds(me.seconds ?? 0)}
+              </p>
+            </div>
+            <div className="mt-5">
+              <Leaderboard rows={state.leaderboard ?? []} highlight={me.name} />
+            </div>
+          </Card>
+          {state.review && (
+            <Card>
+              <h2 className="mb-3 text-xl font-bold">Your answers</h2>
+              <ReviewList items={state.review} />
+            </Card>
+          )}
+        </>
       )}
     </div>
   );
