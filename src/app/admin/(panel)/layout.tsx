@@ -8,7 +8,7 @@ export default async function AdminPanelLayout({ children }: LayoutProps<"/admin
 
   return (
     <>
-      <header className="bg-blue-950 text-white">
+      <header className="bg-blue-950 text-white print:hidden">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center gap-x-6 gap-y-2">
           <Link href="/admin" className="font-bold text-lg">
             Galilee Admin
@@ -22,6 +22,9 @@ export default async function AdminPanelLayout({ children }: LayoutProps<"/admin
             </Link>
             <Link href="/admin/families" className="hover:text-amber-300">
               Families
+            </Link>
+            <Link href="/admin/baptisms" className="hover:text-amber-300">
+              Baptisms
             </Link>
             {admin.canEdit && (
               <Link href="/admin/members" className="hover:text-amber-300">
@@ -47,7 +50,7 @@ export default async function AdminPanelLayout({ children }: LayoutProps<"/admin
           </div>
         </div>
       </header>
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">{children}</main>
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 print:max-w-none print:p-0">{children}</main>
     </>
   );
 }
