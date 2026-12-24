@@ -32,9 +32,14 @@ export default async function AdminPanelLayout({ children }: LayoutProps<"/admin
               </Link>
             )}
             {admin.isSuperadmin && (
-              <Link href="/admin/games" className="hover:text-amber-300">
-                Games
-              </Link>
+              <>
+                <Link href="/admin/games" className="hover:text-amber-300">
+                  Games
+                </Link>
+                <Link href="/admin/puzzle-contest" className="hover:text-amber-300">
+                  Puzzle Contest
+                </Link>
+              </>
             )}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
