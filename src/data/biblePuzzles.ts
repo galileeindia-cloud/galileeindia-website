@@ -1667,6 +1667,36 @@ export const BIBLE_PUZZLES: BiblePuzzle[] = [
       { text: "who satisfies your desires with ___ so that your youth is ___ like the eagle's.", answers: ["good things", "renewed"] },
     ],
   },
+  {
+    id: "47",
+    number: "N47",
+    title: "కీర్తనలు 103:6–10: ఖాళీలను పూరించండి",
+    description:
+      "కీర్తనలు 103వ అధ్యాయము 6–10 వచనములలోని ఖాళీలలో సరైన పదాన్ని ఉంచండి. క్రింద ఉన్న పదాన్ని లాగండి, లేదా పదాన్ని తాకి తర్వాత ఖాళీని తాకండి.",
+    type: "fill",
+    sentences: [
+      { text: "యెహోవా ___ జరిగించుచు ___ వారికందరికి న్యాయము తీర్చును", answers: ["నీతిక్రియలను", "బాధింపబడు"] },
+      { text: "ఆయన మోషేకు తన మార్గములను తెలియజేసెను ___ వంశస్థులకు తన క్రియలను కనుపరచెను", answers: ["ఇశ్రాయేలు"] },
+      { text: "యెహోవా ___ దీర్ఘశాంతుడు ___.", answers: ["దయాదాక్షిణ్య పూర్ణుడు", "కృపాసమృద్ధిగలవాడు"] },
+      { text: "ఆయన ఎల్లప్పుడు వ్యాజ్యెమాడువాడు కాడు ఆయన నిత్యము ___.", answers: ["కోపించువాడు కాడు"] },
+      { text: "మన పాపములనుబట్టి మనకు ప్రతికారము చేయలేదు మన ___ మనకు ___.", answers: ["దోషములనుబట్టి", "ప్రతిఫలమియ్యలేదు"] },
+    ],
+  },
+  {
+    id: "48",
+    number: "N48",
+    title: "Psalm 103:6–10: Fill in the Blanks",
+    description:
+      "Fill each blank in Psalm 103, verses 6–10, with the right word. Drag a word from below, or tap a word and then tap its blank.",
+    type: "fill",
+    sentences: [
+      { text: "The LORD works ___ and justice for all the ___.", answers: ["righteousness", "oppressed"] },
+      { text: "He made known his ways to Moses, his deeds to the people of ___:", answers: ["Israel"] },
+      { text: "The LORD is ___ and gracious, ___, abounding in love.", answers: ["compassionate", "slow to anger"] },
+      { text: "He will not always accuse, nor will he harbor his ___ forever;", answers: ["anger"] },
+      { text: "he does not treat us as our sins ___ or repay us according to our iniquities.", answers: ["deserve"] },
+    ],
+  },
 ];
 
 export function getPuzzleById(id: string | undefined) {
