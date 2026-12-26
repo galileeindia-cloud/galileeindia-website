@@ -1697,6 +1697,36 @@ export const BIBLE_PUZZLES: BiblePuzzle[] = [
       { text: "he does not treat us as our sins ___ or repay us according to our iniquities.", answers: ["deserve"] },
     ],
   },
+  {
+    id: "49",
+    number: "N49",
+    title: "కీర్తనలు 103:11–15: ఖాళీలను పూరించండి",
+    description:
+      "కీర్తనలు 103వ అధ్యాయము 11–15 వచనములలోని ఖాళీలలో సరైన పదాన్ని ఉంచండి. క్రింద ఉన్న పదాన్ని లాగండి, లేదా పదాన్ని తాకి తర్వాత ఖాళీని తాకండి.",
+    type: "fill",
+    sentences: [
+      { text: "భూమికంటె ఆకాశము ఎంత ___ ఉన్నదో ఆయనయందు భయభక్తులు గలవారియెడల ఆయన ___ అంత అధికముగా ఉన్నది.", answers: ["ఉన్నతముగా", "కృప"] },
+      { text: "పడమటికి తూర్పు ఎంత దూరమో ఆయన మన ___ మనకు అంత దూర పరచి యున్నాడు.", answers: ["అతిక్రమములను"] },
+      { text: "తండ్రి తన కుమారులయెడల ___ యెహోవా తనయందు ___ గలవారి యెడల జాలిపడును.", answers: ["జాలిపడునట్లు", "భయభక్తులు"] },
+      { text: "మనము ___ రీతి ఆయనకు తెలిసేయున్నది మనము ___ ఆయన జ్ఞాపకము చేసికొను చున్నాడు.", answers: ["నిర్మింపబడిన", "మంటివారమని"] },
+      { text: "నరుని ఆయువు ___ నున్నది అడవి పువ్వు పూయునట్లు వాడు పూయును.", answers: ["గడ్డివలె"] },
+    ],
+  },
+  {
+    id: "50",
+    number: "N50",
+    title: "Psalm 103:11–15: Fill in the Blanks",
+    description:
+      "Fill each blank in Psalm 103, verses 11–15, with the right word. Drag a word from below, or tap a word and then tap its blank.",
+    type: "fill",
+    sentences: [
+      { text: "For as high as the heavens are ___ the earth, so great is his ___ for those who fear him;", answers: ["above", "love"] },
+      { text: "as far as the east is from the west, so far has he removed our ___ from us.", answers: ["transgressions"] },
+      { text: "As a father has ___ on his children, so the LORD has compassion on those who ___ him;", answers: ["compassion", "fear"] },
+      { text: "for he knows how we are ___, he remembers that we are ___.", answers: ["formed", "dust"] },
+      { text: "As for man, his days are like ___, he flourishes like a flower of the field;", answers: ["grass"] },
+    ],
+  },
 ];
 
 export function getPuzzleById(id: string | undefined) {
