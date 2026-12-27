@@ -1727,6 +1727,40 @@ export const BIBLE_PUZZLES: BiblePuzzle[] = [
       { text: "As for man, his days are like ___, he flourishes like a flower of the field;", answers: ["grass"] },
     ],
   },
+  {
+    id: "51",
+    number: "N51",
+    title: "కీర్తనలు 103:16–22: ఖాళీలను పూరించండి",
+    description:
+      "కీర్తనలు 103వ అధ్యాయము 16–22 వచనములలోని ఖాళీలలో సరైన పదాన్ని ఉంచండి. క్రింద ఉన్న పదాన్ని లాగండి, లేదా పదాన్ని తాకి తర్వాత ఖాళీని తాకండి.",
+    type: "fill",
+    sentences: [
+      { text: "దానిమీద గాలి వీచగా అది ___ ఆ మీదట దాని చోటు దాని నెరుగదు.", answers: ["లేకపోవును"] },
+      { text: "ఆయన ___ గైకొనుచు ఆయన కట్టడల ననుసరించి నడచుకొను వారిమీద యెహోవాయందు భయభక్తులు గలవారిమీద", answers: ["నిబంధనను"] },
+      { text: "ఆయన ___ యుగయుగములు నిలుచును ఆయన నీతి వారికి పిల్లపిల్ల తరమున నిలుచును.", answers: ["కృప"] },
+      { text: "యెహోవా ఆకాశమందు తన ___ స్థిర పరచియున్నాడు. ఆయన అన్నిటిమీద రాజ్యపరిపాలన చేయుచున్నాడు.", answers: ["సింహాసనమును"] },
+      { text: "యెహోవా దూతలారా, ఆయన ___ ఆయన వాక్యము నెరవేర్చు బలశూరులారా, ఆయనను సన్నుతించుడి.", answers: ["ఆజ్ఞకులోబడి"] },
+      { text: "యెహోవా ___, ఆయన చిత్తము నెరవేర్చు ఆయన ___, మీరందరు ఆయనను సన్నుతించుడి.", answers: ["సైన్యములారా", "పరిచారకులారా"] },
+      { text: "యెహోవా ఏలుచుండు స్థలములన్నిటిలో నున్న ఆయన ___, ఆయనను స్తుతించుడి. నా ప్రాణమా, యెహోవాను సన్నుతించుము.", answers: ["సర్వకార్యములారా"] },
+    ],
+  },
+  {
+    id: "52",
+    number: "N52",
+    title: "Psalm 103:16–22: Fill in the Blanks",
+    description:
+      "Fill each blank in Psalm 103, verses 16–22, with the right word. Drag a word from below, or tap a word and then tap its blank.",
+    type: "fill",
+    sentences: [
+      { text: "the wind blows over it and it is ___, and its place remembers it no more.", answers: ["gone"] },
+      { text: "But from everlasting to everlasting the ___ is with those who fear him, and his righteousness with their children's children—", answers: ["LORD's love"] },
+      { text: "with those who keep his ___ and remember to obey his precepts.", answers: ["covenant"] },
+      { text: "The LORD has established his ___ in heaven, and his kingdom rules over all.", answers: ["throne"] },
+      { text: "Praise the LORD, you his angels, you mighty ones who do his ___, who obey his word.", answers: ["bidding"] },
+      { text: "Praise the LORD, all his ___, you his ___ who do his will.", answers: ["heavenly hosts", "servants"] },
+      { text: "Praise the LORD, all his works ___ in his dominion. Praise the LORD, O my soul.", answers: ["everywhere"] },
+    ],
+  },
 ];
 
 export function getPuzzleById(id: string | undefined) {
