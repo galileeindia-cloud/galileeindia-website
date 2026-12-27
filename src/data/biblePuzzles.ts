@@ -1758,7 +1758,7 @@ export const BIBLE_PUZZLES: BiblePuzzle[] = [
       { text: "The LORD has established his ___ in heaven, and his kingdom rules over all.", answers: ["throne"] },
       { text: "Praise the LORD, you his angels, you mighty ones who do his ___, who obey his word.", answers: ["bidding"] },
       { text: "Praise the LORD, all his ___, you his ___ who do his will.", answers: ["heavenly hosts", "servants"] },
-      { text: "Praise the LORD, all his works ___ in his dominion. Praise the LORD, O my soul.", answers: ["everywhere"] },
+      { text: "Praise the LORD, all his works everywhere in his ___. Praise the LORD, O my soul.", answers: ["dominion"] },
     ],
   },
 ];
