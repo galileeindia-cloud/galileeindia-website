@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
 const WHEN = new Intl.DateTimeFormat("en-IN", {
   day: "numeric",
   month: "short",
+  year: "numeric",
   hour: "numeric",
   minute: "2-digit",
   timeZone: CHURCH_TIME_ZONE,
@@ -134,7 +135,8 @@ function Contest({ result }: { result: ContestResult }) {
                   <th key={p.id} className={`${th} text-right`}>{p.number}</th>
                 ))}
                 <th className={`${th} text-right`}>Total</th>
-                <th className={`${th} print:hidden`}>Finished</th>
+                <th className={th}>First completed all</th>
+                <th className={th}>Last attempt</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 print:divide-gray-300">
@@ -148,7 +150,8 @@ function Contest({ result }: { result: ContestResult }) {
                     <td key={p.id} className={`${td} text-right`}>{formatMs(e.best[p.id])}</td>
                   ))}
                   <td className={`${td} text-right font-bold text-blue-900 print:text-black`}>{formatMs(e.totalMs)}</td>
-                  <td className={`${td} whitespace-nowrap text-xs text-gray-500 print:hidden`}>{WHEN.format(new Date(e.finishedAt))}</td>
+                  <td className={`${td} whitespace-nowrap text-xs text-gray-500`}>{WHEN.format(new Date(e.finishedAt))}</td>
+                  <td className={`${td} whitespace-nowrap text-xs text-gray-500`}>{WHEN.format(new Date(e.lastAttemptAt))}</td>
                 </tr>
               ))}
             </tbody>

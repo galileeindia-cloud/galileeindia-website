@@ -19,8 +19,10 @@ export interface ContestEntry {
   best: Record<string, number>;
   done: number;
   totalMs: number;
-  /** When the last of the six was first finished, as a tie-break. */
+  /** When they first had every chosen puzzle completed (used as the tie-break). */
   finishedAt: string;
+  /** When they last played any of the chosen puzzles (their most recent attempt). */
+  lastAttemptAt: string;
 }
 
 export interface ContestResult {
@@ -63,17 +65,18 @@ export async function contestResult(puzzleIds: string[], fromIso: string | null,
   const ids = [...new Set(puzzleIds)];
   const scores = await fetchScores(ids, fromIso, toIso);
 
-  const people = new Map<string, { spellings: Map<string, number>; best: Record<string, number>; firstDone: Record<string, string> }>();
+  const people = new Map<string, { spellings: Map<string, number>; best: Record<string, number>; firstDone: Record<string, string>; last: string }>();
   for (const s of scores) {
     if (!(s.time_taken_ms > 0)) continue;
     const key = nameKey(s.player_name);
     if (!key) continue;
     let p = people.get(key);
-    if (!p) people.set(key, (p = { spellings: new Map(), best: {}, firstDone: {} }));
+    if (!p) people.set(key, (p = { spellings: new Map(), best: {}, firstDone: {}, last: "" }));
     const spelled = s.player_name.replace(/\s+/g, " ").trim();
     p.spellings.set(spelled, (p.spellings.get(spelled) ?? 0) + 1);
     if (p.best[s.puzzle_id] === undefined || s.time_taken_ms < p.best[s.puzzle_id]) p.best[s.puzzle_id] = s.time_taken_ms;
     p.firstDone[s.puzzle_id] ??= s.created_at;
+    if (s.created_at > p.last) p.last = s.created_at;
   }
 
   const entries: ContestEntry[] = [...people.values()].map((p) => {
@@ -85,6 +88,7 @@ export async function contestResult(puzzleIds: string[], fromIso: string | null,
       done: done.length,
       totalMs: done.reduce((sum, id) => sum + p.best[id], 0),
       finishedAt: done.map((id) => p.firstDone[id]).sort().at(-1) ?? "",
+      lastAttemptAt: p.last,
     };
   });
 
